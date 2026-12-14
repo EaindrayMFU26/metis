@@ -62,7 +62,7 @@ change often, and the reader functions change rarely.
 | **trace** | Every observation that carries one `traceId`. One trace is one **recorded turn** ([GLOSSARY.md](../GLOSSARY.md)). |
 | **observation** | Langfuse's name for one step in a trace. Langfuse describes it as its own representation of an OpenTelemetry span. Every observation arrives as an OpenTelemetry span, and its type says what kind of step it is. |
 | **root observation** | The observation Langfuse marks with `isRootObservation`. |
-| **dialogue observation** | The observation METIS reads the turn's user message and reply from. It is the root observation, unless the root's `input` is empty. Then it is the highest `span`, `agent` or `chain` observation below the root whose `input` holds a user message METIS can read (section 4). When none does, it is the highest one whose `input` is **arguments** holding the user's message (the T5 note on arguments), and that records an `output`. When no observation qualifies, it is the root. It is a role METIS gives one observation, not a Langfuse observation type. |
+| **dialogue observation** | The observation METIS reads the turn's user message and reply from. It is the root observation, unless the root's `input` is empty. Then it is a `span`, `agent` or `chain` observation on the highest level below the root that has one that could hold the turn. On that level, one whose `input` holds a user message METIS can read (section 4) comes first. Next comes one whose `input` is **arguments** holding the user's message (the T5 note on arguments), then one whose `input` is other arguments. One with arguments counts only when it records an `output`. When no observation qualifies, it is the root. It is a role METIS gives one observation, not a Langfuse observation type. |
 | **arguments** | A dialogue observation's `input` when it is a dict that holds no chat messages: the values the application called the step with, such as a function's arguments under Langfuse's `@observe` or the fields a LangGraph graph is given. |
 | **generation**, **tool**, **agent**, **span** | The Langfuse observation types, as sent with `as_type`. In this contract, `span` means only Langfuse's generic type, the default for a step with no other type. It does not mean every OpenTelemetry span. |
 
@@ -161,11 +161,15 @@ Notes under a table add detail that does not fit in a cell.
   with OpenTelemetry tracing turned on, record each request as a step above the
   application's own. That step becomes the root, and it records no input or
   output. METIS then reads the turn from the application's step below it, which
-  is the dialogue observation, so the application does not need to change. A
-  step whose input is arguments, such as a LangGraph graph's, is read only
-  when no step below the root holds chat messages or a plain string, and only
-  when it records an output. A step the framework adds that records the request
-  body therefore does not hide the application's own step below it. An
+  is the dialogue observation, so the application does not need to change. The
+  highest level with such a step decides, so a LangGraph graph's step is read,
+  not the nodes below it, whose inputs hold the graph's messages. On one level,
+  a step that holds chat messages or a plain string comes before one whose
+  input is arguments, so a dependency traced beside the application's step,
+  such as an authentication check, is not read in its place. A step whose input
+  is arguments counts only when it records an output, so a step the framework
+  adds that records only the request body does not hide the application's own
+  step below it. An
   application that records no step of its own for the turn, only model calls,
   still breaks T5 and T6. METIS never reads the turn from a model call, because
   the call's output is that one call's answer, which may be a tool request
@@ -265,7 +269,7 @@ The readers accept the shapes below. Anything else is reported as
 | Shape | Accepted in |
 | --- | --- |
 | A plain string | the dialogue observation's `input` (T5) and `output` (T6); a generation's `output`; a tool's `output` |
-| `{"role", "content"}`, a list of these, or `{"messages": [...]}` of these, in OpenAI style. `content` is a string or a list of blocks, and blocks of type `text` are joined | the dialogue observation's `input` and `output`; a generation's `input` (T9) and `output` |
+| `{"role", "content"}`, a list of these, or `{"messages": [...]}` of these, in OpenAI style. `content` is a string or a list of blocks, and blocks of type `text` are joined. A message with `tool_calls` whose blocks hold no text, as a Claude model's tool call does, has empty text | the dialogue observation's `input` and `output`; a generation's `input` (T9) and `output` |
 | `{"role", "parts": [...]}` or a list of these, in the OpenTelemetry GenAI style of `gen_ai.*.messages` | the same as the row above |
 | LangChain's message objects, `{"type", "content", …}` with a `type` of `human`, `ai`, `system` or `tool`, read as the roles `user`, `assistant`, `system` and `tool`. Langfuse's LangChain callback records these on a chain step, such as the `messages` in a LangGraph graph's state, and converts a model call's messages to the `role` style above | the dialogue observation's `input` and `output`; a generation's `input` and `output` |
 | A dict that holds no chat messages, read as **arguments**: the user's message is the text in it that a model call was sent as its newest `user` message (the T5 note on arguments) | the dialogue observation's `input` (T5) |
