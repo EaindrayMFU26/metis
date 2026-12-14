@@ -1,20 +1,27 @@
-"""The turn's user message and reply, read from a step that holds application state (#366).
+"""The turn's user message and reply, read from a step whose input is arguments (#366).
 
-A LangGraph app traced with Langfuse's LangChain callback records the graph's own state on
-its ``LangGraph`` step. The input is what the app passed to the graph, and the output is the
-state the graph ended with. SkyDesk, a LangGraph airline helpdesk, records a turn like this:
+A step's input is *arguments* when it is a dict of what the application called the step
+with, not chat messages. Three common ways of tracing an app to Langfuse record a turn
+like that:
 
-    LangGraph            (chain, input {"incoming": ..., "tenant": ...}, output the state)
-    ├─ model             (chain)
-    │  └─ ChatOpenAI     (generation, input the conversation as chat messages)
-    ├─ finish            (chain, the reply filters)
-    └─ deliver           (chain)
+- *Langfuse's ``@observe`` decorator* records a function's arguments as
+  ``{"args": [...], "kwargs": {...}}``.
+- *A LangChain prompt chain*, traced with Langfuse's LangChain callback, records the
+  template's variables, such as ``{"question": ..., "company": ...}``.
+- *A LangGraph graph*, traced with the same callback, records the fields the graph was
+  given. SkyDesk, a LangGraph airline helpdesk, records a turn like this:
 
-The input holds no chat message, so METIS finds the user's message by matching: it is the
-value in the input that a model call was sent as its newest user message. The output's
-``messages`` are LangChain's own message objects (``"type": "ai"``), and the reply is the
-last ``ai`` one. The payloads below are trimmed from a SkyDesk turn that Langfuse 3.15's
-LangChain callback recorded.
+      LangGraph            (chain, input {"incoming": ..., "tenant": ...}, output the state)
+      ├─ model             (chain)
+      │  └─ ChatOpenAI     (generation, input the conversation as chat messages)
+      ├─ finish            (chain, the reply filters)
+      └─ deliver           (chain)
+
+The arguments don't say which value is the user's message, so METIS finds it by matching:
+it is the value that a model call was sent as its newest user message. A LangGraph graph's
+output is its final state, whose ``messages`` are LangChain's own message objects
+(``"type": "ai"``), and the reply is the last ``ai`` one. The payloads below are trimmed
+from turns that Langfuse 3.15's SDK and LangChain callback recorded.
 """
 
 from __future__ import annotations
@@ -56,7 +63,7 @@ def _lc(kind: str, content: str, **extra: Any) -> dict[str, Any]:
     }
 
 
-def _state_output() -> dict[str, Any]:
+def _graph_output() -> dict[str, Any]:
     """The state SkyDesk's graph ends the turn with. The ``finish`` node removed a link from
     the model's ``draft``, so the reply the customer got is not what the model wrote."""
     return {
@@ -100,7 +107,7 @@ def _model_call(
 
 def _langgraph_trace(
     *,
-    state: object = None,
+    arguments: object = None,
     calls: tuple[Observation, ...] | None = None,
     under_fastapi: bool = False,
 ) -> Trace:
@@ -116,8 +123,10 @@ def _langgraph_trace(
         type="CHAIN",
         name="LangGraph",
         parent_observation_id=graph_parent,
-        input={"incoming": _MESSAGE, "tenant": "t-1"} if state is None else state,
-        output=_state_output(),
+        input={"incoming": _MESSAGE, "tenant": "t-1"}
+        if arguments is None
+        else arguments,
+        output=_graph_output(),
         start_time=_t(1),
     )
     finish = Observation(
@@ -140,13 +149,93 @@ def _langgraph_trace(
     )
 
 
-def test_the_user_message_is_the_state_value_a_model_call_was_sent() -> None:
+def _two_step_trace(
+    root: dict[str, Any], *, system: str, user: str, answer: str
+) -> Trace:
+    """A turn step with one model call below it, sent ``system`` and ``user``."""
+    return Trace(
+        id="t1",
+        session_id="s1",
+        observations=(
+            Observation(id="root", trace_id="t1", start_time=_t(0), **root),
+            Observation(
+                id="call",
+                trace_id="t1",
+                type="GENERATION",
+                name="OpenAI-generation",
+                parent_observation_id="root",
+                input=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                output={"role": "assistant", "content": answer},
+                start_time=_t(1),
+            ),
+        ),
+    )
+
+
+def test_observe_arguments_passed_by_position() -> None:
+    message = "Please move my booking"
+    root = {
+        "type": "SPAN",
+        "name": "handle_turn",
+        "input": {"args": [message], "kwargs": {}},
+        "output": "Your booking is moved.",
+    }
+    trace = _two_step_trace(
+        root,
+        system="You are a helpdesk.",
+        user=message,
+        answer="Your booking is moved.",
+    )
+    [turn] = turns([trace])
+    assert (turn.user, turn.reply) == (message, "Your booking is moved.")
+
+
+def test_observe_arguments_passed_by_keyword() -> None:
+    message = "Please move my booking"
+    root = {
+        "type": "SPAN",
+        "name": "handle_turn",
+        "input": {"args": [], "kwargs": {"message": message, "user_id": "u-42"}},
+        "output": "Your booking is moved.",
+    }
+    trace = _two_step_trace(
+        root,
+        system="You are a helpdesk.",
+        user=message,
+        answer="Your booking is moved.",
+    )
+    [turn] = turns([trace])
+    assert (turn.user, turn.reply) == (message, "Your booking is moved.")
+
+
+def test_a_prompt_chain_reads_its_variables_and_its_ai_message() -> None:
+    question = "How do I reset my password?"
+    root = {
+        "type": "CHAIN",
+        "name": "RunnableSequence",
+        "input": {"question": question, "company": "Acme"},
+        "output": _lc("ai", "Reset it here.", tool_calls=[], invalid_tool_calls=[]),
+    }
+    trace = _two_step_trace(
+        root,
+        system="You are a helpdesk for Acme.",
+        user=question,
+        answer="Reset it here.",
+    )
+    [turn] = turns([trace])
+    assert (turn.user, turn.reply) == (question, "Reset it here.")
+
+
+def test_the_user_message_is_the_argument_a_model_call_was_sent() -> None:
     [turn] = turns([_langgraph_trace()])
     assert turn.dialogue_observation.name == "LangGraph"
     assert turn.user == _MESSAGE
 
 
-def test_the_reply_is_the_states_last_ai_message_not_the_models_draft() -> None:
+def test_the_reply_is_the_graphs_last_ai_message_not_the_models_draft() -> None:
     [turn] = turns([_langgraph_trace()])
     assert turn.reply == _REPLY
     assert render_session((turn,)) == (
@@ -172,17 +261,17 @@ def test_a_call_that_wraps_the_message_is_passed_over_for_one_sent_it_as_is() ->
     assert turn.user == _MESSAGE
 
 
-def test_a_value_nested_in_the_state_is_found() -> None:
-    state = {"request": {"text": _MESSAGE, "channel": "web"}, "tenant": "t-1"}
-    [turn] = turns([_langgraph_trace(state=state)])
+def test_a_value_nested_in_the_arguments_is_found() -> None:
+    arguments = {"request": {"text": _MESSAGE, "channel": "web"}, "tenant": "t-1"}
+    [turn] = turns([_langgraph_trace(arguments=arguments)])
     assert turn.user == _MESSAGE
 
 
 def test_a_value_that_only_appears_inside_the_message_is_not_the_user_message() -> None:
-    # "acme" is part of what the model was sent, but the user's words are not in the state.
-    state = {"tenant": "acme", "msg_id": "m-881"}
+    # "acme" is part of what the model was sent, but the user's words are not an argument.
+    arguments = {"tenant": "acme", "msg_id": "m-881"}
     call = _model_call("call", "Please move my acme booking")
-    [turn] = turns([_langgraph_trace(state=state, calls=(call,))])
+    [turn] = turns([_langgraph_trace(arguments=arguments, calls=(call,))])
     assert isinstance(turn.user, Problem)
 
 
@@ -191,8 +280,8 @@ def test_with_no_match_the_judge_is_told_why_the_message_is_unreadable() -> None
     [turn] = turns([_langgraph_trace(calls=(call,))])
     assert turn.user == Problem(
         kind="unsupported",
-        detail="the step holds application state (dict with keys incoming, tenant), and "
-        "no model call was sent any of its values as the user's message",
+        detail="the step's input is arguments (dict with keys incoming, tenant), and no "
+        "model call was sent any of them as the user's message",
         trace_id="t1",
         observation_id="graph",
         field="input",
@@ -200,7 +289,7 @@ def test_with_no_match_the_judge_is_told_why_the_message_is_unreadable() -> None
     transcript = render_session((turn,))
     assert isinstance(transcript, str)
     assert transcript.startswith(
-        "## Turn 1\nUser: [unreadable: unsupported: the step holds application state"
+        "## Turn 1\nUser: [unreadable: unsupported: the step's input is arguments"
     )
 
 
