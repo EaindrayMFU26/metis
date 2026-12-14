@@ -87,6 +87,7 @@ import pydantic
 from pydantic import BaseModel
 
 from metis.core.artifacts import media_type
+from metis.core.logging import get_logger
 
 # Pydantic field types (Turn.trace, ToolCall.observation), so runtime imports.
 from metis.core.traces import Observation, Trace  # noqa: TC001
@@ -96,6 +97,8 @@ if TYPE_CHECKING:
 
     from metis.core.artifacts import Artifact
     from metis.core.traces import GradingInput
+
+logger = get_logger(__name__)
 
 ProblemKind = Literal["missing", "unsupported", "no_match", "artifact_unavailable"]
 Field = Literal["input", "output", "metadata"]
@@ -155,18 +158,26 @@ class Turn(BaseModel, frozen=True):
     index: int
     """The 0-based position of the trace in the session; ``index + 1`` is the ``N`` of ``turn:N``."""
     trace: Trace
+    dialogue_observation: Observation
+    """The observation that holds the turn's user message and reply. It is ``trace.root``,
+    unless the root's input is empty. Then it is the highest span, agent or chain below the
+    root whose input holds a user message. This happens when a traced web
+    framework, such as FastAPI, records the request as a step above the application's own
+    (the "dialogue observation" in ``docs/trace-contract.md``)."""
     user: str | Problem
-    """``trace.root.input`` as user text."""
+    """``dialogue_observation.input`` as user text."""
     reply: str | Problem
-    """``trace.root.output`` as assistant text, or as JSON text when it is a JSON object or array
-    that is not a chat message."""
+    """``dialogue_observation.output`` as assistant text, or as JSON text when it is a JSON
+    object or array that is not a chat message."""
     tool_calls: tuple[ToolCall, ...]
     """Every ``TOOL`` observation in the trace, at any depth, oldest first."""
     target_errors: tuple[TargetError, ...]
     events: tuple[Event, ...] = ()
     """Everything between the user's message and the reply, in time order: system prompts,
-    model output, tools a model chose, sub-agent handoffs, tool calls and errors on other
-    observations."""
+    model output, tools a model chose, sub-agent handoffs, tool calls and errors.
+
+    Every step in the trace is read except ``dialogue_observation``, whose input and output
+    are already ``user`` and ``reply``. Model output that repeats the reply is left out too."""
 
     @property
     def trace_id(self) -> str:
@@ -713,7 +724,7 @@ def render_session(
                 result = _shown_payload(tool_result(call.observation), max_chars)
                 lines.append(f"Tool result [{_call_status(call)}]: {result}")
         lines.append(f"Assistant: {_shown(turn.reply)}")
-        if turn.trace.root.output is None:
+        if turn.dialogue_observation.output is None:
             lines.append("[target error: the target returned no reply]")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
@@ -950,20 +961,23 @@ def _sum_cost(calls: Sequence[_Call]) -> float | None:
 
 def _turn(index: int, trace: Trace) -> Turn:
     by_id = {observation.id: observation for observation in trace.observations}
-    root = trace.root
-    sent = _recorded_text(root, "output")
+    dialogue = _find_dialogue_observation(trace)
+    sent = _recorded_text(dialogue, "output")
     return Turn(
         index=index,
         trace=trace,
-        user=_locate_value(text_of(root.input, role="user"), root, "input"),
-        reply=_locate_value(_reply_of(root.output, recorded=sent), root, "output"),
+        dialogue_observation=dialogue,
+        user=_locate_value(text_of(dialogue.input, role="user"), dialogue, "input"),
+        reply=_locate_value(
+            _reply_of(dialogue.output, recorded=sent), dialogue, "output"
+        ),
         tool_calls=tuple(
             ToolCall(turn_index=index, observation=o, agent=_agent_of(o, by_id))
             for o in trace.observations
             if o.type == "TOOL"
         ),
-        target_errors=_target_errors(trace),
-        events=_events(index, trace, by_id),
+        target_errors=_target_errors(trace, dialogue),
+        events=_events(index, trace, by_id, dialogue),
     )
 
 
@@ -989,15 +1003,99 @@ def _agent_of(observation: Observation, by_id: dict[str, Observation]) -> str | 
     return None
 
 
-def _target_errors(trace: Trace) -> tuple[TargetError, ...]:
-    errors: list[TargetError] = []
+def _find_dialogue_observation(trace: Trace) -> Observation:
+    """The observation holding the turn's user message and reply; see
+    ``Turn.dialogue_observation``.
+
+    Below an empty root, the search goes down one level at a time, so the highest step that
+    qualifies wins. Only a span, agent or chain qualifies (``_CONTAINER_TYPES``).
+    """
     root = trace.root
-    if root.output is None:
+    if not _is_empty(root.input):
+        return root
+    children: dict[str, list[Observation]] = {}
+    for observation in trace.observations:
+        if observation.parent_observation_id is not None:
+            children.setdefault(observation.parent_observation_id, []).append(
+                observation
+            )
+    # The ids already reached, so a malformed tree in which two steps share an id cannot
+    # make the search go round forever.
+    seen = {root.id}
+    level = [root]
+    while level:
+        level = [
+            child
+            for observation in level
+            for child in children.get(observation.id, ())
+            if child.id not in seen
+        ]
+        seen.update(child.id for child in level)
+        found = [
+            o
+            for o in level
+            if o.type in _CONTAINER_TYPES and _holds_user_message(o.input)
+        ]
+        if not found:
+            continue
+        # A missing start time counts as earliest, as in ``Trace.root``.
+        found.sort(
+            key=lambda o: (
+                o.start_time is not None,
+                o.start_time.timestamp() if o.start_time else 0.0,
+            )
+        )
+        if len(found) > 1:
+            logger.warning(
+                "[trace_processing] trace %s has %d steps that could hold the turn below "
+                "its empty root; reading the earliest, %s",
+                trace.id,
+                len(found),
+                found[0].name,
+            )
+        logger.info(
+            "[trace_processing] trace %s: the root %s records no input, so the turn is "
+            "read from %s",
+            trace.id,
+            root.name,
+            found[0].name,
+        )
+        return found[0]
+    return root
+
+
+# The types of step that can hold a whole turn. A model call holds the user's message, but
+# its output is that one call's answer, which may be a tool request rather than the reply. A
+# tool, guardrail, retriever or other single action takes its own arguments as its input, so
+# a guardrail given the user's message would otherwise have its verdict read as the reply.
+_CONTAINER_TYPES = frozenset({"SPAN", "AGENT", "CHAIN"})
+
+
+def _is_empty(value: object) -> bool:
+    return value is None or value in ("", {}, [])
+
+
+def _holds_user_message(value: object) -> bool:
+    """Whether ``value`` is a payload ``text_of`` reads a user message from: a plain string,
+    or chat messages that include a ``user`` message.
+
+    A message that holds a Langfuse media reference still counts, so the turn is read from
+    the step that holds it and the judge is shown that it cannot be read.
+    """
+    if isinstance(value, str):
+        return not _is_empty(value)
+    messages = messages_of(value)
+    return not isinstance(messages, Problem) and any(m.role == "user" for m in messages)
+
+
+def _target_errors(trace: Trace, dialogue: Observation) -> tuple[TargetError, ...]:
+    errors: list[TargetError] = []
+    if dialogue.output is None:
         errors.append(
             TargetError(
                 message="the target returned no reply",
                 trace_id=trace.id,
-                observation_id=root.id,
+                observation_id=dialogue.id,
             )
         )
     for observation in trace.observations:
@@ -1173,16 +1271,19 @@ def _call_status(call: ToolCall) -> str:
 
 
 def _events(
-    index: int, trace: Trace, by_id: dict[str, Observation]
+    index: int, trace: Trace, by_id: dict[str, Observation], dialogue: Observation
 ) -> tuple[Event, ...]:
-    """The turn's events in time order. A sub-agent's answer is placed at its end time."""
-    root = trace.root
-    repeated = {_plain(root.output)} | {
+    """The turn's events in time order. A sub-agent's answer is placed at its end time.
+
+    Every step except the dialogue observation is read. Below an empty root, the root is
+    read too, so an error a web framework recorded on the request reaches the judge.
+    """
+    repeated = {_plain(dialogue.output)} | {
         _plain(o.output) for o in trace.observations if o.type == "AGENT"
     }
     timed: list[tuple[tuple[bool, float], Event]] = []
     for observation in trace.observations:
-        if observation.id == root.id:
+        if observation.id == dialogue.id:
             continue
         agent = _agent_of(observation, by_id)
         start = _when(observation.start_time)

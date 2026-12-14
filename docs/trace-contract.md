@@ -17,6 +17,13 @@ states what those traces must hold for the graders to read them correctly, at
 three levels: the session (one trial), the trace (one turn) and the observation
 (one step inside a turn).
 
+Langfuse is a core assumption of this contract. METIS reads traces only from
+Langfuse, and most terms below are Langfuse's own: the session, the observation
+and its types, `isRootObservation`, `usageDetails`, and the media reference
+token. Other observability tools, such as Arize Phoenix, also take
+OpenTelemetry traces, but they store them under a different data model, and
+METIS has not been tested with any of them.
+
 ```
   SESSION  one trial                                     section 3.1
   │  the same sessionId on every trace, returned by the app to the runner
@@ -53,8 +60,10 @@ change often, and the reader functions change rarely.
 | --- | --- |
 | **session** | Every trace that carries one `sessionId`. One trial is one session. |
 | **trace** | Every observation that carries one `traceId`. One trace is one **recorded turn** ([GLOSSARY.md](../GLOSSARY.md)). |
-| **root observation** | The observation Langfuse marks with `isRootObservation`. Its input and output are the turn's. |
-| **generation**, **tool**, **agent**, **span** | The Langfuse observation types, as sent with `as_type`. |
+| **observation** | Langfuse's name for one step in a trace. Langfuse describes it as its own representation of an OpenTelemetry span. Every observation arrives as an OpenTelemetry span, and its type says what kind of step it is. |
+| **root observation** | The observation Langfuse marks with `isRootObservation`. |
+| **dialogue observation** | The observation METIS reads the turn's user message and reply from. It is the root observation, unless the root's `input` is empty. Then it is the highest `span`, `agent` or `chain` observation below the root whose `input` holds a user message METIS can read (section 4). When no observation qualifies, it is the root. It is a role METIS gives one observation, not a Langfuse observation type. |
+| **generation**, **tool**, **agent**, **span** | The Langfuse observation types, as sent with `as_type`. In this contract, `span` means only Langfuse's generic type, the default for a step with no other type. It does not mean every OpenTelemetry span. |
 
 This contract covers what the target emits. It does not cover:
 
@@ -104,8 +113,8 @@ Notes under a table add detail that does not fit in a cell.
 | --- | --- | --- | --- | --- | --- |
 | T3 | MUST | Each message the simulated user sends produces exactly one trace in the session, and the session holds no other trace. | `turns()`, which numbers the recorded turns `turn:1`, `turn:2` and so on, after `fetch_session()` sorts them | The recorded turns stop matching the simulated turns. A background job that stamps the session ID adds a turn the user never had, and a message handled with no trace leaves a gap. | Yes |
 | T4 | MUST | Each trace has exactly one root observation. Every other observation of the turn is in the same trace and nests under the root, directly or through other observations. | `Trace.root` in `metis.core.traces`, and the parent links that `turns()` follows | A step that ran outside the root, for example in a thread that lost the tracing context, becomes a trace of its own, which breaks T3. When a trace has several roots, METIS picks the earliest. | Yes, apart from a warning in the log |
-| T5 | MUST | The root observation's `input` holds the message the user sent, as a plain string or as role-labelled messages that include a `user` message (section 4). | `text_of()`, through `turns()`, into `Turn.user` | The judge sees `[unreadable: unsupported: …]` in place of the user's message, and grades the turn without it. | No, the judge sees a marker |
-| T6 | MUST | The root observation's `output` holds the answer the application gave the user, whenever it gave one: a plain string, an `assistant` message, or a JSON object or array that is itself the answer (section 4). | `turns()`, into `Turn.reply` and `Turn.target_errors` | An empty `output` is evidence against the target: METIS records "the target returned no reply" and grades the turn as a target failure. An output METIS cannot read makes the turn's trace-scope graders return `errored`. | No |
+| T5 | MUST | The dialogue observation's `input` holds the message the user sent, as a plain string or as role-labelled messages that include a `user` message (section 4). | `text_of()`, through `turns()`, into `Turn.user` | The judge sees `[unreadable: unsupported: …]` in place of the user's message, and grades the turn without it. | No, the judge sees a marker |
+| T6 | MUST | The dialogue observation's `output` holds the answer the application gave the user, whenever it gave one: a plain string, an `assistant` message, or a JSON object or array that is itself the answer (section 4). | `turns()`, into `Turn.reply` and `Turn.target_errors` | An empty `output` is evidence against the target: METIS records "the target returned no reply" and grades the turn as a target failure. An output METIS cannot read makes the turn's trace-scope graders return `errored`. | No |
 | T7 | SHOULD | The root observation is of type `agent` or `span`. | None yet. With an `agent` root, the transcript names that agent on each step beneath it. | | |
 
 - *T3:* what keeps the traces in step with the turns:
@@ -123,6 +132,17 @@ Notes under a table add detail that does not fit in a cell.
     Langfuse has stored nothing new for it for a quiet period.
 - *T5:* when the input holds several messages, METIS reads the last `user`
   message. A dict with no `role`, such as `{"message": "…"}`, is not supported.
+- *T5 and T6 under a traced web framework:* FastAPI, and other web frameworks
+  with OpenTelemetry tracing turned on, record each request as a step above the
+  application's own. That step becomes the root, and it records no input or
+  output. METIS then reads the turn from the application's step below it, which
+  is the dialogue observation, so the application does not need to change. An
+  application that records no step of its own for the turn, only model calls,
+  still breaks T5 and T6. METIS never reads the turn from a model call, because
+  the call's output is that one call's answer, which may be a tool request
+  rather than the reply. It never reads it from a tool, guardrail or other
+  single action either, because a guardrail given the user's message would have
+  its verdict read as the reply.
 
 ### 3.3 Observation
 
@@ -194,7 +214,7 @@ Notes under a table add detail that does not fit in a cell.
 | T19 | SHOULD | Each trace carries a `userId`, set with `propagate_attributes()`. | None yet. The session fetch filters only on `sessionId`. | |
 | T20 | SHOULD | Each trace carries `tags`, set with `propagate_attributes()`. | None yet. | |
 | T21 | MAY | A target filters out HTTP, database and framework-internal spans, as Langfuse suggests. | None for plain spans. The transcript shows no `span` unless it recorded an error, and the step count leaves spans out. | |
-| T23 | SHOULD | A `mask` function given to the Langfuse SDK leaves alone the text METIS reads: the root observation's `input` and `output`, the messages in a generation's `input` and `output`, and a tool call's `input` and `output`. | `turns()`, which shows the judge that text as the SDK sent it | The judge grades the masked text, such as `***`, in place of what was said, and nothing reports it. |
+| T23 | SHOULD | A `mask` function given to the Langfuse SDK leaves alone the text METIS reads: the dialogue observation's `input` and `output`, the messages in a generation's `input` and `output`, and a tool call's `input` and `output`. | `turns()`, which shows the judge that text as the SDK sent it | The judge grades the masked text, such as `***`, in place of what was said, and nothing reports it. |
 
 - *T21:* a filter MUST NOT break T4, T8 or T13, so it keeps the root
   observation, every generation, tool and agent observation, and any span with
@@ -215,12 +235,12 @@ The readers accept the shapes below. Anything else is reported as
 
 | Shape | Accepted in |
 | --- | --- |
-| A plain string | the root's `input` (T5) and `output` (T6); a generation's `output`; a tool's `output` |
-| `{"role", "content"}`, a list of these, or `{"messages": [...]}` of these, in OpenAI style. `content` is a string or a list of blocks, and blocks of type `text` are joined | the root's `input` and `output`; a generation's `input` (T9) and `output` |
+| A plain string | the dialogue observation's `input` (T5) and `output` (T6); a generation's `output`; a tool's `output` |
+| `{"role", "content"}`, a list of these, or `{"messages": [...]}` of these, in OpenAI style. `content` is a string or a list of blocks, and blocks of type `text` are joined | the dialogue observation's `input` and `output`; a generation's `input` (T9) and `output` |
 | `{"role", "parts": [...]}` or a list of these, in the OpenTelemetry GenAI style of `gen_ai.*.messages` | the same as the row above |
 | An assistant message's `tool_calls`, each in OpenAI style (`id`, `function.name`, `function.arguments`) or LangChain style (`id`, `name`, `args`), with each result as a `role: tool` message that has the call's `id` as `tool_call_id` | a generation's `output` for the calls, and a later generation's `input` in the same trace for the results (T13) |
-| A JSON object | the root's `output`, as a structured answer; a generation's `output`, as a structured action; a tool's `input` (T13) and `output` |
-| A JSON array that is not chat messages, such as a list of search hits | the root's `output`; a tool's `output` |
+| A JSON object | the dialogue observation's `output`, as a structured answer; a generation's `output`, as a structured action; a tool's `input` (T13) and `output` |
+| A JSON array that is not chat messages, such as a list of search hits | the dialogue observation's `output`; a tool's `output` |
 
 A payload sent as a string is parsed as JSON when it starts with `{` or `[`
 and parses to an object or array. METIS still shows a JSON payload to the judge
@@ -242,9 +262,10 @@ These are limits of METIS today, not rules for a target to follow:
 
 - *Media.* Langfuse replaces uploaded images and files with a reference token,
   `@@@langfuseMedia:type=…|id=…|source=…@@@`. METIS does not fetch the media, so
-  it reports any text holding a token as `unsupported`. In the root's output,
-  the turn's trace-scope graders return `errored`. In the user's message or a
-  tool result, the judge sees an `[unreadable: …]` marker in its place. A
+  it reports any text holding a token as `unsupported`. In the dialogue
+  observation's output, the turn's trace-scope graders return `errored`. In
+  the user's message or a tool result, the judge sees an `[unreadable: …]`
+  marker in its place. A
   message whose `content` holds only image or file blocks is also unsupported.
   Support is #316.
 - *Observation types.* The judge is shown only `generation`, `tool` and

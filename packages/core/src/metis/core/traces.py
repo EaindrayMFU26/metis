@@ -138,10 +138,12 @@ def _earliest_with_missing_first(observation: Observation) -> tuple[bool, float]
 class Trace(BaseModel, frozen=True):
     """One exchange between persona and target.
 
-    ``Trace`` has no ``input``/``output`` of its own. Langfuse's default is that a trace's input
-    and output are the root observation's, but an application can override that per trace, so a
-    grader reads them from whichever observation it considers authoritative, which is usually
-    ``trace.root.input`` / ``trace.root.output``.
+    ``Trace`` has no input or output of its own. Langfuse's default is that a trace's input
+    and output are the root observation's, but an application can override that per trace,
+    and a traced web framework can put a request step with neither above the application's
+    own. So a grader reads the user's message and the reply from ``Turn.user`` and
+    ``Turn.reply`` (``metis.core.trace_processing``), which come from
+    ``Turn.dialogue_observation`` rather than always from ``root``.
     """
 
     id: str
@@ -212,8 +214,8 @@ class GradingInput(BaseModel, frozen=True):
     """Everything one grader run sees: the whole session and the run's artifacts."""
 
     traces: tuple[Trace, ...]
-    """The whole session, in order, including traces whose root has no output (the target
-    crashed or timed out mid-answer). A missing reply is the target failing, so it is evidence
+    """The whole session, in order, including traces with no reply (the target crashed or
+    timed out mid-answer). A missing reply is the target failing, so it is evidence
     to grade: ``Turn.target_errors`` records it."""
 
     artifacts: tuple[Artifact, ...] = ()
