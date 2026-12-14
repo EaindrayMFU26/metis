@@ -193,12 +193,13 @@ class Turn(BaseModel, frozen=True):
     root whose input holds a user message. This happens when a traced web
     framework, such as FastAPI, records the request as a step above the application's own
     (the "dialogue observation" in ``docs/trace-contract.md``). When no step's input holds
-    one, it is the highest such step whose input is application state that holds the user's
-    message, as for ``user``, and that records an output."""
+    one, it is the highest such step whose input is arguments that hold the user's message,
+    as for ``user``, and that records an output."""
     user: str | Problem
-    """``dialogue_observation.input`` as user text. When the input is application state, such
-    as a LangGraph graph's ``{"incoming": ..., "tenant": ...}``, it is the value in it, at any
-    depth, that a model call in the trace was sent, unchanged, as its newest user message."""
+    """``dialogue_observation.input`` as user text. When the input is arguments, a dict of
+    what the application called the step with, such as a LangGraph graph's
+    ``{"incoming": ..., "tenant": ...}``, it is the value in it, at any depth, that a model
+    call in the trace was sent, unchanged, as its newest user message."""
     reply: str | Problem
     """``dialogue_observation.output`` as assistant text, or as JSON text when it is a JSON
     object or array that is not a chat message."""
@@ -1092,21 +1093,46 @@ def _turn(index: int, trace: Trace) -> Turn:
 
 
 def _user_of(dialogue: Observation, sent_as_user: Sequence[str]) -> str | Problem:
-    """The user's message in ``dialogue``'s input. When the input is application state, not
-    chat messages, it is the value that a model call was sent as its newest user message."""
+    """The user's message in ``dialogue``'s input. When the input is arguments, not chat
+    messages, it is the value that a model call was sent as its newest user message.
+
+    Arguments are a dict of what the application called the step with, and Langfuse records
+    them as the step's input. Three common ways of tracing an app produce them:
+
+    - *Langfuse's ``@observe`` decorator* records a function's arguments, such as
+      ``{"args": ["Move my booking", "u-42"], "kwargs": {}}``.
+    - *A LangChain prompt chain*, traced with Langfuse's LangChain callback, records the
+      template's variables, such as ``{"question": ..., "company": ...}``.
+    - *A LangGraph graph*, traced with the same callback, records the fields the app gave
+      the graph, such as SkyDesk's ``{"incoming": "Move my booking", "tenant": "t-1"}``.
+
+    Nothing in the arguments says which value holds the user's words. Their names are the
+    application's own, so another app might call the field ``question`` or nest it in
+    ``{"request": {"text": ...}}``, and most arguments also hold other text, such as a
+    tenant's name.
+
+    The model calls supply the missing label. Langfuse records each call's input as chat
+    messages, so a call shows which text the app sent the model as the user's. METIS shows
+    the argument's value, not the call's text, so wording the app adds around the user's
+    words in a call never reaches the judge.
+
+    When no value matches, the judge sees why the message is unreadable rather than a
+    guess. METIS never looks a value up by name, such as ``incoming``, because it reads
+    any application and cannot know the names each one chose.
+    """
     value = dialogue.input
     if not isinstance(value, dict) or not isinstance(messages_of(value), Problem):
         return text_of(value, role="user")
-    found = _user_from_state(value, sent_as_user)
+    found = _user_from_arguments(value, sent_as_user)
     if found is None:
         return Problem(
             kind="unsupported",
-            detail=f"the step holds application state ({_describe(value)}), and no model "
-            "call was sent any of its values as the user's message",
+            detail=f"the step's input is arguments ({_describe(value)}), and no model call "
+            "was sent any of them as the user's message",
         )
     logger.info(
-        "[trace_processing] trace %s: %s records application state, so the user's message "
-        "is the value of it that a model call was sent",
+        "[trace_processing] trace %s: %s records arguments, so the user's message is the "
+        "one a model call was sent",
         dialogue.trace_id,
         dialogue.name,
     )
@@ -1116,7 +1142,13 @@ def _user_of(dialogue: Observation, sent_as_user: Sequence[str]) -> str | Proble
 def _user_messages_sent(trace: Trace) -> list[str]:
     """The newest user message of each model call in ``trace``, oldest call first.
 
-    A call is sent the conversation so far, so its newest user message is this turn's.
+    A call is sent the conversation so far, so in a later turn it also holds the user's
+    earlier messages. Its newest user message is this turn's.
+
+    The calls are kept in time order so that ``_user_from_arguments`` tries them in that order.
+    The order only matters when two calls were sent different text that is each among the
+    arguments. Every call in the trace counts, at any depth, because LangGraph runs each
+    model call inside a node of its own, often two or three steps below the graph's.
     """
     calls = sorted(
         (o for o in trace.observations if o.type == "GENERATION"),
@@ -1126,19 +1158,26 @@ def _user_messages_sent(trace: Trace) -> list[str]:
     return [text for text in texts if isinstance(text, str) and text.strip()]
 
 
-def _user_from_state(value: object, sent_as_user: Sequence[str]) -> str | None:
+def _user_from_arguments(value: object, sent_as_user: Sequence[str]) -> str | None:
     """The text in ``value``, at any depth, that equals a message in ``sent_as_user``, trying
     those messages in order. ``None`` when none is equal.
 
     Only an exact match counts. A short value, such as a tenant name, can appear inside a
     message the app wrote around the user's words, so a value found inside a message would
-    be shown as if the user had typed it.
+    be shown as if the user had typed it. With an exact match, a routing call sent
+    "Classify this message: Move my booking" simply matches nothing, and a later call
+    that was sent "Move my booking" unchanged supplies the match.
+
+    Every text in the arguments is searched, at any depth, because apps nest their values
+    differently. The search stays cheap however many arguments there are: one pass
+    collects the texts into a set, and each message is then one lookup.
     """
     texts = set(_texts_in(value))
     return next((text for text in sent_as_user if text in texts), None)
 
 
 def _texts_in(value: object) -> Iterator[str]:
+    """Every string in a JSON value, inside dicts and lists at any depth."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
@@ -1180,8 +1219,7 @@ def _find_dialogue_observation(
     Below an empty root, the search goes down one level at a time, so the highest step that
     qualifies wins. Only a span, agent or chain qualifies (``_CONTAINER_TYPES``). A step whose
     input holds a user message wins at any level. Only when no step has one does a step whose
-    input is application state with a value in ``sent_as_user``, and that records an output,
-    qualify. That keeps a web framework's step that records the request body, such as
+    input is arguments with a value in ``sent_as_user``, and that records an output, qualify. That keeps a web framework's step that records the request body, such as
     ``{"body": {"message": ...}}``, from being read in place of the application's own step
     below it. A target that failed records no output on its own step either, so the turn
     is then read from the empty root, as "the target returned no reply".
@@ -1198,7 +1236,7 @@ def _find_dialogue_observation(
         lambda o: (
             isinstance(o.input, dict)
             and not _is_empty(o.output)
-            and _user_from_state(o.input, sent_as_user) is not None
+            and _user_from_arguments(o.input, sent_as_user) is not None
         ),
     ):
         for level in levels:
@@ -1397,6 +1435,11 @@ def _tool_call_parts(raw: object) -> tuple[ToolCallPart, ...]:
 # Langfuse's LangChain callback writes a chain step's messages this way, such as the
 # ``messages`` in a LangGraph state, though it converts a model call's messages to roles.
 # These are the four types it converts, under the same roles.
+#
+# A LangGraph step's output is the graph's final state, and its reply is the last ``ai``
+# message there. Without these roles METIS could not read that list, so it showed the
+# judge the whole state as JSON as the reply, with the system prompt and every earlier
+# message in it.
 _LANGCHAIN_ROLES = {
     "human": "user",
     "ai": "assistant",
