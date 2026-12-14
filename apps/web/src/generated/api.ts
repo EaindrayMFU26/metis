@@ -3339,11 +3339,12 @@ export interface components {
          * Scope
          * @description Evidence units that can each receive one grader result.
          *
-         *     Interaction scopes select traces. Trace covers one trace. Subsession covers
+         *     Observation covers one recorded step of a trace, such as a model call or a tool
+         *     call. Interaction scopes select traces. Trace covers one trace. Subsession covers
          *     a subset of a session's traces. Session covers all traces for one trial.
          * @enum {string}
          */
-        Scope: "model_decision_generation" | "model_reasoning" | "artifact" | "tool_selection" | "tool_arguments" | "tool_execution" | "environment_action" | "trace" | "subsession" | "session";
+        Scope: "observation" | "model_decision_generation" | "model_reasoning" | "artifact" | "tool_selection" | "tool_arguments" | "tool_execution" | "environment_action" | "trace" | "subsession" | "session";
         /** Scores */
         Scores: {
             graderPassRate: components["schemas"]["GraderPassRate"];

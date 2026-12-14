@@ -294,11 +294,13 @@ MEASURE_DIMENSIONS: Mapping[Measure, Dimension] = MappingProxyType(
 class Scope(StrEnum):
     """Evidence units that can each receive one grader result.
 
-    Interaction scopes select traces. Trace covers one trace. Subsession covers
+    Observation covers one recorded step of a trace, such as a model call or a tool
+    call. Interaction scopes select traces. Trace covers one trace. Subsession covers
     a subset of a session's traces. Session covers all traces for one trial.
     """
 
     # Atomic
+    OBSERVATION = "observation"
     MODEL_DECISION_GENERATION = "model_decision_generation"
     MODEL_REASONING = "model_reasoning"  # Recorded reasoning only.
     ARTIFACT = "artifact"

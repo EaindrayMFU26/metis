@@ -2,7 +2,7 @@
 render it for the judge.
 
 A grader judges a session in pieces: each recorded turn, a run of recorded turns, the whole
-session, or one file. A recorded turn is one trace, as defined in ``GLOSSARY.md``.
+session, one file, or each observation. A recorded turn is one trace, as defined in ``GLOSSARY.md``.
 It calls the select function for its scope, which returns each piece under the label of its
 result, then renders each piece with a render function and sends that to its judge. Nothing
 outside this module reads an observation's ``input``, ``output`` or ``metadata``; those hold
@@ -22,10 +22,12 @@ Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=
 A recorded turn and those before it           ``select_by_window(turns, size, last_only=...)``
 The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
+Each observation on its own (observation)     ``select_by_observation(turns, type=, name=)``
 **3. Render it for the judge**
 Turns: everything the trace records           ``render_session(turns, tool_results=...)``
 Turns: only what the user reads               ``render_dialogue(turns, assistant_only=...)``
 A file                                        ``render_artifact(path)``
+One observation                               ``render_observation(selected)``
 **4. Read one payload in detail**
 A message's text for a role                   ``text_of(value, role)``
 Every chat message in a payload               ``messages_of(value)``
@@ -35,14 +37,16 @@ A tool call's arguments or result             ``tool_arguments(call)``, ``tool_r
 Each select function returns a ``dict`` from label to what the judge reads. The label becomes
 ``GraderResult.scope``:
 
-==========  ======================  ==========================================  ==================
-Scope       Select                  One entry, label: value                     Render
-==========  ======================  ==========================================  ==================
-trace       ``select_by_turn``      ``"turn:3"``: that recorded turn            ``render_session``
-subsession  ``select_by_window``    ``"turns:2-4"``: those recorded turns       ``render_session``
-session     ``select_session``      ``"session"``: every recorded turn          ``render_session``
-artifact    ``select_by_artifact``  ``"artifact:a.pdf"``: a path                ``render_artifact``
-==========  ======================  ==========================================  ==================
+===========  =========================  ======================================  ======================
+Scope        Select                     One entry, label: value                 Render
+===========  =========================  ======================================  ======================
+trace        ``select_by_turn``         ``"turn:3"``: that recorded turn        ``render_session``
+subsession   ``select_by_window``       ``"turns:2-4"``: those recorded turns   ``render_session``
+session      ``select_session``         ``"session"``: every recorded turn      ``render_session``
+artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path            ``render_artifact``
+observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the      ``render_observation``
+                                        turn and the observation
+===========  =========================  ======================================  ======================
 
 A grader that judges one recorded turn with every recorded turn before it as context uses
 ``select_by_window(turns, size=None)``. A grader that needs another view of the same turns, such
@@ -647,6 +651,39 @@ def select_by_artifact(
     return {f"artifact:{name}": Path(latest.path)}
 
 
+def select_by_observation(
+    turns: tuple[Turn, ...], *, type: str | None = None, name: str | None = None
+) -> dict[str, tuple[Turn, Observation]] | Problem:
+    """Observation scope: each observation of each turn on its own, oldest first, labelled
+    ``turn:N/observation:<id>``.
+
+    With ``type`` or ``name``, only the observations with that Langfuse type, such as
+    ``GENERATION`` or ``TOOL``, or with that name. The value pairs the observation with its
+    turn, so the render can say which turn it is from. A session with no turns, or with no
+    observation that matches, is a ``Problem``.
+    """
+    if not turns:
+        return _NO_TURNS
+    selected: dict[str, tuple[Turn, Observation]] = {}
+    for turn in turns:
+        ordered = sorted(turn.trace.observations, key=lambda o: _when(o.start_time))
+        for observation in ordered:
+            if type is not None and observation.type != type:
+                continue
+            if name is not None and observation.name != name:
+                continue
+            label = f"turn:{turn.index + 1}/observation:{observation.id}"
+            selected[label] = (turn, observation)
+    if not selected:
+        wanted = " ".join(
+            part
+            for part in (type, "observation", f"named {name!r}" if name else None)
+            if part
+        )
+        return Problem(kind="no_match", detail=f"The session has no {wanted}.")
+    return selected
+
+
 # ---------------------------------------------------------------------------
 # 3. Render what was selected for the judge
 # ---------------------------------------------------------------------------
@@ -748,6 +785,31 @@ def render_dialogue(
         lines.append(f"Assistant: {_shown(turn.reply)}")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
+
+
+def render_observation(selected: tuple[Turn, Observation]) -> str:
+    """One observation as plain text: a ``## Turn N: TYPE name (agent)`` heading, then its
+    ``Input:`` and ``Output:``, and a ``[error: message]`` or ``[warning: …]`` line when
+    Langfuse recorded that level on it.
+
+    A payload is shown as the application recorded it, ``[not recorded]`` when it is empty,
+    and ``[unreadable: …]`` when it holds a media reference, which METIS does not fetch.
+    """
+    turn, observation = selected
+    by_id = {o.id: o for o in turn.trace.observations}
+    agent = _agent_of(observation, by_id)
+    kind = observation.type or "Observation"
+    heading = f"## Turn {turn.index + 1}: {kind} {observation.name or '(no name)'}"
+    lines = [
+        heading + _by(agent),
+        f"Input: {_observation_payload(observation, 'input')}",
+        f"Output: {_observation_payload(observation, 'output')}",
+    ]
+    if observation.level in _ERROR_LEVELS:
+        message = observation.status_message
+        word = _level_word(observation.level)
+        lines.append(f"[{word}: {message}]" if message else f"[{word}]")
+    return "\n".join(lines)
 
 
 MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -1514,6 +1576,19 @@ def _recorded_text(
     """
     recorded = observation.raw.get(field)
     return recorded if isinstance(recorded, str) else None
+
+
+def _observation_payload(
+    observation: Observation, field: Literal["input", "output"]
+) -> str:
+    value = getattr(observation, field)
+    if _is_empty(value):
+        return "[not recorded]"
+    text = _recorded_text(observation, field) or _shown_payload(value, None)
+    media = _media_problem(text)
+    if media is not None:
+        return _shown(_locate(media, observation, field))
+    return text
 
 
 def _level_word(level: str | None) -> str:
