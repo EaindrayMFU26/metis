@@ -85,7 +85,7 @@ def _graph_output() -> dict[str, Any]:
 
 
 def _model_call(
-    id: str, user: object, *, parent: str = "graph", second: int = 2
+    id: str, user: object, *, parent: str = "model", second: int = 2
 ) -> Observation:
     """One model call, sent the conversation so far, with ``user`` as its newest message."""
     return Observation(
@@ -105,14 +105,30 @@ def _model_call(
     )
 
 
+def _state(*messages: dict[str, Any], **fields: Any) -> dict[str, Any]:
+    """The graph state a node is given: the messages so far, and the turn's other fields."""
+    return {"messages": list(messages), "incoming": _MESSAGE, "tenant": "t-1", **fields}
+
+
 def _langgraph_trace(
     *,
     arguments: object = None,
     calls: tuple[Observation, ...] | None = None,
     under_fastapi: bool = False,
 ) -> Trace:
-    """One SkyDesk turn: the ``LangGraph`` step, its model calls and its reply filter.
-    ``under_fastapi`` puts FastAPI's empty request step above it, as #59 records."""
+    """One SkyDesk turn, the second of its session: the ``LangGraph`` step, the nodes it ran
+    and their model calls. ``under_fastapi`` puts FastAPI's empty request step above it,
+    as #59 records.
+
+    Each node's input is the graph state when the node starts, as Langfuse's callback
+    records it. So ``begin`` holds only the earlier turn's messages, and ``model`` holds
+    this turn's message too. A node's output is only the fields it changed.
+    """
+    earlier = (
+        _lc("system", _PROMPT),
+        _lc("human", _EARLIER),
+        _lc("ai", _EARLIER_REPLY),
+    )
     graph_parent = "request" if under_fastapi else None
     request = Observation(
         id="request", trace_id="t1", type="SPAN", name="POST /chat", start_time=_t(0)
@@ -129,19 +145,42 @@ def _langgraph_trace(
         output=_graph_output(),
         start_time=_t(1),
     )
-    finish = Observation(
-        id="finish",
-        trace_id="t1",
-        type="CHAIN",
-        name="finish",
-        parent_observation_id="graph",
-        input={"draft": _DRAFT},
-        output={"reply": _REPLY},
-        start_time=_t(5),
+
+    def node(name: str, input: object, output: object, second: int) -> Observation:
+        return Observation(
+            id=name,
+            trace_id="t1",
+            type="CHAIN",
+            name=name,
+            parent_observation_id="graph",
+            input=input,
+            output=output,
+            start_time=_t(second),
+        )
+
+    nodes = (
+        node(
+            "begin",
+            _state(*earlier),
+            {"messages": [_lc("human", _MESSAGE)], "reply": None},
+            1,
+        ),
+        node(
+            "model",
+            _state(*earlier, _lc("human", _MESSAGE)),
+            {"draft": _DRAFT, "route": "finish"},
+            2,
+        ),
+        node(
+            "finish",
+            _state(*earlier, _lc("human", _MESSAGE), draft=_DRAFT),
+            {"messages": [_lc("ai", _REPLY)], "reply": _REPLY},
+            5,
+        ),
     )
     if calls is None:
         calls = (_model_call("call", _MESSAGE),)
-    steps = (graph, *calls, finish)
+    steps = (graph, *nodes, *calls)
     return Trace(
         id="t1",
         session_id="s1",
@@ -325,10 +364,131 @@ def test_a_wrapper_holding_the_request_body_is_passed_over_for_the_graph() -> No
     assert turn.dialogue_observation.name == "LangGraph"
 
 
-def test_under_fastapi_with_no_match_the_turn_is_read_from_the_empty_request() -> None:
+def test_under_fastapi_with_no_match_the_graph_is_read_not_a_node() -> None:
+    # No argument matches, so the graph's nodes, which hold chat messages from the graph
+    # state, sit one level lower than the graph step and are never read.
     call = _model_call("call", f"Customer says: {_MESSAGE}")
     [turn] = turns([_langgraph_trace(calls=(call,), under_fastapi=True)])
-    assert turn.dialogue_observation.name == "POST /chat"
+    assert turn.dialogue_observation.name == "LangGraph"
+    assert isinstance(turn.user, Problem)
+    assert turn.reply == _REPLY
+
+
+def _fastapi_with_dependency(turn_step: dict[str, Any], *, start: int) -> Trace:
+    """A FastAPI request whose ``auth`` dependency is traced with ``@observe``, on the same
+    level as the application's turn step, and earlier."""
+    message = "Please move my booking"
+
+    def step(id: str, parent: str | None, **fields: Any) -> Observation:
+        return Observation(id=id, trace_id="t1", parent_observation_id=parent, **fields)
+
+    return Trace(
+        id="t1",
+        session_id="s1",
+        observations=(
+            step("request", None, type="SPAN", name="POST /chat", start_time=_t(0)),
+            step("deps", "request", type="SPAN", name="fastapi.dependencies"),
+            step("endpoint", "request", type="SPAN", name="fastapi.endpoint"),
+            step(
+                "auth",
+                "deps",
+                type="SPAN",
+                name="auth",
+                input={"args": ["tok-123"], "kwargs": {}},
+                output={"user_id": "u-42"},
+                start_time=_t(1),
+            ),
+            step(
+                "turn",
+                "endpoint",
+                type="SPAN",
+                name="handle_turn",
+                output="Your booking is moved.",
+                start_time=_t(start),
+                **turn_step,
+            ),
+            step(
+                "call",
+                "turn",
+                type="GENERATION",
+                input=[{"role": "user", "content": message}],
+                output={"role": "assistant", "content": "Your booking is moved."},
+                start_time=_t(start + 1),
+            ),
+        ),
+    )
+
+
+def test_a_traced_dependency_does_not_beat_a_turn_step_that_holds_chat() -> None:
+    trace = _fastapi_with_dependency({"input": "Please move my booking"}, start=2)
+    [turn] = turns([trace])
+    assert turn.dialogue_observation.name == "handle_turn"
+
+
+def test_a_traced_dependency_does_not_beat_turn_arguments_that_match() -> None:
+    arguments = {"args": ["Please move my booking"], "kwargs": {}}
+    [turn] = turns([_fastapi_with_dependency({"input": arguments}, start=2)])
+    assert turn.dialogue_observation.name == "handle_turn"
+    assert turn.user == "Please move my booking"
+
+
+def test_a_tool_call_with_no_text_block_is_read_as_empty_text() -> None:
+    # Claude's tool calls arrive as content blocks with no text block.
+    block = {"type": "tool_use", "id": "c1", "name": "find_booking", "input": {}}
+    call = {"name": "find_booking", "args": {}, "id": "c1", "type": "tool_call"}
+    messages = messages_of(
+        [
+            _lc("human", _EARLIER),
+            _lc("ai", "", tool_calls=[call]) | {"content": [block]},
+            _lc("tool", '{"fare": "economy"}', tool_call_id="c1"),
+            _lc("ai", _EARLIER_REPLY),
+        ]
+    )
+    assert not isinstance(messages, Problem)
+    assert (messages[1].text, messages[1].tool_calls[0].name) == ("", "find_booking")
+
+
+def test_a_message_of_only_an_image_stays_unsupported() -> None:
+    image = {"type": "image_url", "image_url": {"url": "https://x.example/a.png"}}
+    assert isinstance(messages_of([{"role": "user", "content": [image]}]), Problem)
+
+
+def test_a_tool_result_in_langchain_shape_is_paired_with_its_call() -> None:
+    call = {"name": "find_booking", "args": {"code": "S2LV8R"}, "id": "c1"}
+    trace = Trace(
+        id="t1",
+        session_id="s1",
+        observations=(
+            Observation(
+                id="root", trace_id="t1", input=_EARLIER, output=_EARLIER_REPLY
+            ),
+            Observation(
+                id="first",
+                trace_id="t1",
+                type="GENERATION",
+                parent_observation_id="root",
+                input=[{"role": "user", "content": _EARLIER}],
+                output={"role": "assistant", "content": "", "tool_calls": [call]},
+                start_time=_t(1),
+            ),
+            Observation(
+                id="second",
+                trace_id="t1",
+                type="GENERATION",
+                parent_observation_id="root",
+                input=[
+                    _lc("human", _EARLIER),
+                    _lc("ai", "", tool_calls=[call]),
+                    _lc("tool", '{"fare": "economy"}', tool_call_id="c1"),
+                ],
+                output={"role": "assistant", "content": _EARLIER_REPLY},
+                start_time=_t(2),
+            ),
+        ),
+    )
+    transcript = render_session(turns([trace]), tool_results=True)
+    assert isinstance(transcript, str)
+    assert 'Tool result: {"fare": "economy"}' in transcript
 
 
 def test_langchain_message_objects_are_read_as_chat_messages() -> None:
