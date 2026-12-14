@@ -174,8 +174,10 @@ class Turn(BaseModel, frozen=True):
     target_errors: tuple[TargetError, ...]
     events: tuple[Event, ...] = ()
     """Everything between the user's message and the reply, in time order: system prompts,
-    model output, tools a model chose, sub-agent handoffs, tool calls and errors on other
-    observations."""
+    model output, tools a model chose, sub-agent handoffs, tool calls and errors.
+
+    Every step in the trace is read except ``dialogue_observation``, whose input and output
+    are already ``user`` and ``reply``. Model output that repeats the reply is left out too."""
 
     @property
     def trace_id(self) -> str:
