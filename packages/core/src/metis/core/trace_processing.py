@@ -160,8 +160,8 @@ class Turn(BaseModel, frozen=True):
     trace: Trace
     dialogue_observation: Observation
     """The observation that holds the turn's user message and reply. It is ``trace.root``,
-    unless the root's input is empty. Then it is the highest observation below the root that
-    is not a model call and whose input holds a user message. This happens when a traced web
+    unless the root's input is empty. Then it is the highest span, agent or chain below the
+    root whose input holds a user message. This happens when a traced web
     framework, such as FastAPI, records the request as a step above the application's own
     (the "dialogue observation" in ``docs/trace-contract.md``)."""
     user: str | Problem
