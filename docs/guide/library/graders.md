@@ -138,17 +138,17 @@ first scope that it declares.
 
 | Scope | One result is about | Label | Settings |
 |---|---|---|---|
+| `OBSERVATION` | One recorded step of a turn, such as a model call or a tool call | `"turn:3/observation:<id>"` | `observation_type` and `observation_name`, to judge only some steps |
 | `TRACE` | One recorded turn | `"turn:3"` | `turn`: `each` or `last` |
 | `SUBSESSION` | One recorded turn, with the recorded turns before it as context | `"turns:2-4"` | `turn`, and `window` (number of recorded turns) |
 | `SESSION` | The whole session | `"session"` | None |
 | `ARTIFACT` | The latest version of one file that the target produced | `"artifact:a.pdf"` | `artifact`: the file name |
-| `OBSERVATION` | One recorded step of a turn, such as a model call or a tool call | `"turn:3/observation:<id>"` | `observation_type` and `observation_name`, to judge only some steps |
-
-At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract text from it.
 
 At `OBSERVATION` scope, the judge sees only the one step: its input, its output, and any
 error that Langfuse recorded on it. With neither setting, every observation in the session is
 judged, including the steps that only group others, so most criteria set `observation_type`.
+
+At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract text from it.
 
 ## Results and records
 
@@ -206,13 +206,13 @@ trace, so for a session of N traces:
 
 | Scope | Setting | Results | Labels |
 |---|---|---|---|
+| `OBSERVATION` | `observation_type`, `observation_name` | One per matching observation | `turn:N/observation:<id>`, oldest first |
 | `TRACE` | `turn: each` | N | `turn:1` … `turn:N` |
 | `TRACE` | `turn: last` | 1 | `turn:N` |
 | `SUBSESSION` | `turn: each` | N | `turns:1-1` … `turns:1-N` (with `window: 2`: `turns:1-1`, `turns:1-2`, `turns:2-3` …) |
 | `SUBSESSION` | `turn: last` | 1 | `turns:1-N`, or the last `window` recorded turns |
 | `SESSION` | None | 1 | `session` |
 | `ARTIFACT` | `artifact: <name>` | 1 | `artifact:<name>`, the latest version of the file |
-| `OBSERVATION` | `observation_type`, `observation_name` | One per matching observation | `turn:N/observation:<id>`, oldest first |
 
 A grader that checks several rules still gives one result for each entry. It calls `judge`
 once for each rule, and the aggregation combines the rule results into one result. So
