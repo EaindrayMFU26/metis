@@ -1,12 +1,20 @@
-"""The trace processor: the one place graders go to read a session, select what to judge, and
+"""The trace normaliser: the one place graders go to read a session, select what to judge, and
 render it for the judge.
+
+Each framework records its steps in Langfuse in its own shape. This module reads them into one
+model that names no framework: a ``Turn`` for each recorded turn, holding its ``ToolCall`` and
+``ToolChoice`` events among others, a ``Message`` for each chat message, and an ``OfferedTool``
+for each tool the target had. Graders and ``metis-insights`` read only that model, so a new trace
+shape is taught here once and every grader can read it. "Why normalisation matters" in
+``packages/core/AGENTS.md`` says what goes wrong when a shape is read wrongly.
 
 A grader judges a session in pieces: each recorded turn, a run of recorded turns, the whole
 session, or one file. A recorded turn is one trace, as defined in ``GLOSSARY.md``.
 It calls the select function for its scope, which returns each piece under the label of its
 result, then renders each piece with a render function and sends that to its judge. Nothing
-outside this module reads an observation's ``input``, ``output`` or ``metadata``; those hold
-whatever the application sent.
+outside this module reads an observation's ``input``, ``output`` or ``metadata``, which hold
+whatever the application sent. The one exception is the Langfuse extractor in ``metis-engine``,
+which builds the ``Observation`` objects.
 
 ============================================  ===================================================
 What a grader needs                           Use
@@ -52,6 +60,23 @@ as ``render_dialogue``, calls that render function itself.
 never the target's fault, so a grader records it as ``errored`` with the detail, never as a low
 score. What the target itself reported as an error is a ``TargetError`` on the turn, which is
 evidence to grade.
+
+**Shapes it smooths over.** Some shapes differ from one framework to another, but they are read
+into the same model:
+
+- *An empty web-framework root.* FastAPI and similar frameworks record the request as a root
+  observation with no input, above the application's own steps. The turn's user message and
+  reply are then read from the highest span, agent or chain below the root that holds a user
+  message (``Turn.dialogue_observation``, and clauses T5 and T6 of ``docs/trace-contract.md``).
+  When no step qualifies, the root is still read. No trace is dropped, and each trace is still
+  one recorded turn.
+- *A tool the model chose that no tool observation records.* It is read from the model call's
+  output as a ``ToolChoice``.
+- *Chat messages in OpenAI or OpenTelemetry ``parts`` style, and tool calls in OpenAI or
+  LangChain style.* Each message is read into a ``Message``, with its tool calls.
+
+The step, model-call and tool-call counters are the exception. They count Langfuse observation
+types directly rather than reading this model (#394).
 
 **Supported payloads.** The payload shapes the readers in section 4 accept are listed in
 "Supported payloads" in ``docs/trace-contract.md``, the contract for a target's traces. Anything
