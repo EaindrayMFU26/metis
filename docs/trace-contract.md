@@ -17,6 +17,13 @@ states what those traces must hold for the graders to read them correctly, at
 three levels: the session (one trial), the trace (one turn) and the observation
 (one step inside a turn).
 
+Langfuse is a core assumption of this contract. METIS reads traces only from
+Langfuse, and most terms below are Langfuse's own: the session, the observation
+and its types, `isRootObservation`, `usageDetails`, and the media reference
+token. Other observability tools, such as Arize Phoenix, also take
+OpenTelemetry traces, but they store them under a different data model, and
+METIS has not been tested with any of them.
+
 ```
   SESSION  one trial                                     section 3.1
   │  the same sessionId on every trace, returned by the app to the runner
@@ -53,9 +60,10 @@ change often, and the reader functions change rarely.
 | --- | --- |
 | **session** | Every trace that carries one `sessionId`. One trial is one session. |
 | **trace** | Every observation that carries one `traceId`. One trace is one **recorded turn** ([GLOSSARY.md](../GLOSSARY.md)). |
+| **observation** | Langfuse's name for one step in a trace. Langfuse describes it as its own representation of an OpenTelemetry span. Every observation arrives as an OpenTelemetry span, and its type says what kind of step it is. |
 | **root observation** | The observation Langfuse marks with `isRootObservation`. |
 | **dialogue observation** | The observation METIS reads the turn's user message and reply from. It is the root observation, unless the root's `input` is empty. Then it is the highest `span`, `agent` or `chain` observation below the root whose `input` holds a user message METIS can read (section 4). When no observation qualifies, it is the root. |
-| **generation**, **tool**, **agent**, **span** | The Langfuse observation types, as sent with `as_type`. |
+| **generation**, **tool**, **agent**, **span** | The Langfuse observation types, as sent with `as_type`. In this contract, `span` means only Langfuse's generic type, the default for a step with no other type. It does not mean every OpenTelemetry span. |
 
 This contract covers what the target emits. It does not cover:
 
@@ -255,8 +263,9 @@ These are limits of METIS today, not rules for a target to follow:
 - *Media.* Langfuse replaces uploaded images and files with a reference token,
   `@@@langfuseMedia:type=…|id=…|source=…@@@`. METIS does not fetch the media, so
   it reports any text holding a token as `unsupported`. In the dialogue
-  observation's output, the turn's trace-scope graders return `errored`. In the user's message or a
-  tool result, the judge sees an `[unreadable: …]` marker in its place. A
+  observation's output, the turn's trace-scope graders return `errored`. In
+  the user's message or a tool result, the judge sees an `[unreadable: …]`
+  marker in its place. A
   message whose `content` holds only image or file blocks is also unsupported.
   Support is #316.
 - *Observation types.* The judge is shown only `generation`, `tool` and
