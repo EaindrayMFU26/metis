@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import structlog
+
 from metis.core.trace_processing import (
     Problem,
     render_observation,
@@ -124,4 +126,27 @@ def test_render_observation_marks_empty_payloads_media_and_errors() -> None:
         "Output: [unreadable: unsupported: holds a Langfuse media reference "
         "(image/png, id m1) that METIS does not fetch]\n"
         "[error: timed out]"
+    )
+
+
+def test_the_type_is_matched_whatever_its_case() -> None:
+    tools = select_by_observation(turns(_two_turns()), type="tool")
+    assert not isinstance(tools, Problem)
+    assert list(tools) == ["turn:1/observation:late", "turn:2/observation:other"]
+
+
+def test_an_evaluator_observation_is_never_selected() -> None:
+    # An evaluator step is a score Langfuse recorded about the target, not the target's work.
+    trace = _trace("t1", _tool("t1", "score", 1, type="EVALUATOR", name="judge"))
+    selected = select_by_observation(turns((trace,)))
+    assert not isinstance(selected, Problem)
+    assert list(selected) == ["turn:1/observation:t1-root"]
+
+
+def test_two_observations_sharing_an_id_log_a_warning() -> None:
+    trace = _trace("t1", _tool("t1", "same", 1), _tool("t1", "same", 2))
+    with structlog.testing.capture_logs() as logs:
+        select_by_observation(turns((trace,)))
+    assert any(
+        entry["log_level"] == "warning" and "same" in entry["event"] for entry in logs
     )

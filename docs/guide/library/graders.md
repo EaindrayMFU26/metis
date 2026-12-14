@@ -147,6 +147,9 @@ first scope that it declares.
 At `OBSERVATION` scope, the judge sees only the one step: its input, its output, and any
 error that Langfuse recorded on it. With neither setting, every observation in the session is
 judged, including the steps that only group others, so most criteria set `observation_type`.
+It takes a Langfuse observation type, such as `GENERATION` or `TOOL`, in any case. An
+`EVALUATOR` step is never judged, because it records a score about the target rather than
+the target's own work.
 
 At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract text from it.
 

@@ -71,7 +71,8 @@ class ObservationArgs(BaseModel):
     session is judged, each on its own."""
 
     observation_type: NonEmptyText | None = None
-    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``."""
+    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``, in
+    any case."""
     observation_name: NonEmptyText | None = None
     """Judge only observations with this name, such as a tool's name."""
 

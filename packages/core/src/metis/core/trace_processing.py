@@ -658,21 +658,39 @@ def select_by_observation(
     ``turn:N/observation:<id>``.
 
     With ``type`` or ``name``, only the observations with that Langfuse type, such as
-    ``GENERATION`` or ``TOOL``, or with that name. The value pairs the observation with its
-    turn, so the render can say which turn it is from. A session with no turns, or with no
-    observation that matches, is a ``Problem``.
+    ``GENERATION`` or ``TOOL`` in any case, or with that name. An ``EVALUATOR`` observation
+    is never selected, because it records a score about the target, not the target's work.
+    The value pairs the observation with its turn, so the render can say which turn it is
+    from. A session with no turns, or with no observation that matches, is a ``Problem``.
+
+    Two observations in one trace that share an id share a label, so only the later one is
+    judged, and a warning names the id. Langfuse gives every observation its own id, so
+    this happens only in a malformed trace.
     """
     if not turns:
         return _NO_TURNS
+    wanted_type = type.upper() if type is not None else None
     selected: dict[str, tuple[Turn, Observation]] = {}
     for turn in turns:
         ordered = sorted(turn.trace.observations, key=lambda o: _when(o.start_time))
         for observation in ordered:
-            if type is not None and observation.type != type:
+            if observation.type in _NON_TARGET_TYPES:
+                continue
+            if (
+                wanted_type is not None
+                and (observation.type or "").upper() != wanted_type
+            ):
                 continue
             if name is not None and observation.name != name:
                 continue
             label = f"turn:{turn.index + 1}/observation:{observation.id}"
+            if label in selected:
+                logger.warning(
+                    "[trace_processing] trace %s has two observations with the id %s; "
+                    "judging only the later one",
+                    turn.trace.id,
+                    observation.id,
+                )
             selected[label] = (turn, observation)
     if not selected:
         wanted = " ".join(
