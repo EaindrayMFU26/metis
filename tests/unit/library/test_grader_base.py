@@ -19,6 +19,7 @@ from metis.library.grader import Grader, GraderArgs, JudgeArgs, LLMSettings
 from metis.library.scope import ArtifactArgs, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -129,6 +130,24 @@ class TestJudgeArgs:
     def test_model_is_stripped(self) -> None:
         assert JudgeArgs.model_validate({"model": " gpt-4o "}).model == "gpt-4o"
 
+    def test_judge_prompt_defaults_to_none(self) -> None:
+        args = JudgeArgs.model_validate({"model": "gpt-4o"})
+        assert args.judge_prompt is None
+
+    def test_judge_prompt_is_stored(self) -> None:
+        args = JudgeArgs.model_validate(
+            {"model": "gpt-4o", "judge_prompt": "Be strict about tool use."}
+        )
+        assert args.judge_prompt == "Be strict about tool use."
+
+    def test_blank_judge_prompt_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="judge_prompt"):
+            JudgeArgs.model_validate({"model": "gpt-4o", "judge_prompt": "   "})
+
+    def test_judge_prompt_left_out_of_dump_when_none(self) -> None:
+        args = JudgeArgs.model_validate({"model": "gpt-4o"})
+        assert "judge_prompt" not in args.model_dump()
+
 
 class TestSubclassCheck:
     def test_matching_args_model_is_accepted(self) -> None:
@@ -218,6 +237,11 @@ def _taxonomy(**overrides: object) -> GraderTaxonomy:
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
+        "evidence_windows": (
+            EvidenceWindow.FULL,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.ISOLATED,
+        ),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
     fields.update(overrides)
@@ -239,8 +263,14 @@ class TwoScopeGrader(Grader[TwoScopeArgs]):
 class TestTaxonomyPicks:
     def test_an_unset_pick_is_the_first_declared_value(self) -> None:
         grader = TwoScopeGrader(TwoScopeArgs())
-        assert (grader.scope, grader.judgment_form, grader.aggregation) == (
+        assert (
+            grader.scope,
+            grader.evidence_window,
+            grader.judgment_form,
+            grader.aggregation,
+        ) == (
             Scope.TRACE,
+            EvidenceWindow.FULL,
             JudgmentForm.BINARY,
             Aggregation.NONE_SINGLE_SCORE,
         )
@@ -257,10 +287,36 @@ class TestTaxonomyPicks:
         with pytest.raises(ValueError, match="does not support scope"):
             FontSizeGrader(FontSizeArgs(scope=Scope.SESSION))
 
+    def test_evidence_window_pick_is_used(self) -> None:
+        grader = TwoScopeGrader(TwoScopeArgs(evidence_window=EvidenceWindow.ISOLATED))
+        assert grader.evidence_window == EvidenceWindow.ISOLATED
+
+    def test_evidence_window_the_grader_does_not_declare_is_rejected(self) -> None:
+        tax = _taxonomy(evidence_windows=(EvidenceWindow.ISOLATED,))
+
+        class _EWGrader(Grader[TwoScopeArgs]):
+            args_model = TwoScopeArgs
+            taxonomy: ClassVar[GraderTaxonomy] = tax
+
+            async def grade(
+                self, input: GradingInput, llm: LLMSettings
+            ) -> GradingOutput:
+                raise NotImplementedError
+
+        with pytest.raises(ValueError, match="does not support evidence_window 'full'"):
+            _EWGrader(TwoScopeArgs(evidence_window=EvidenceWindow.FULL))
+
     def test_unset_picks_are_left_out_of_the_dump(self) -> None:
         assert "scope" not in TwoScopeArgs().model_dump()
+        assert "evidence_window" not in TwoScopeArgs().model_dump()
         assert TwoScopeArgs(scope=Scope.ARTIFACT).model_dump(mode="json")["scope"] == (
             "artifact"
+        )
+        assert (
+            TwoScopeArgs(evidence_window=EvidenceWindow.CUMULATIVE).model_dump(
+                mode="json"
+            )["evidence_window"]
+            == "cumulative"
         )
 
 

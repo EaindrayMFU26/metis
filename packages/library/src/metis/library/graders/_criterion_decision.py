@@ -12,6 +12,7 @@ from metis.library.grader import CriterionJudgeArgs, Grader, input_budget_error
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -78,6 +79,7 @@ class CriterionDecisionGrader(Grader[CriterionDecisionArgs]):
         grader_types=(GraderType.DECISION_MODEL,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.SCALAR,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

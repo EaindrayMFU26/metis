@@ -16,7 +16,13 @@ def _settings(class_name: str) -> dict[str, dict[str, object]]:
 def test_a_grader_lists_the_base_settings_then_its_own_settings() -> None:
     settings = _settings("FactualAccuracyGrader")
 
-    assert list(settings)[:4] == ["threshold", "scope", "judgment_form", "aggregation"]
+    assert list(settings)[:5] == [
+        "threshold",
+        "scope",
+        "evidence_window",
+        "judgment_form",
+        "aggregation",
+    ]
     ground_truth = settings["ground_truth"]
     assert ground_truth["kind"] == GraderSettingKind.LIST
     assert ground_truth["required"] is True
@@ -29,7 +35,13 @@ def test_a_grader_lists_the_base_settings_then_its_own_settings() -> None:
     assert settings["threshold"]["kind"] == GraderSettingKind.NUMBER
     assert all(
         settings[name]["base"]
-        for name in ("threshold", "scope", "judgment_form", "aggregation")
+        for name in (
+            "threshold",
+            "scope",
+            "evidence_window",
+            "judgment_form",
+            "aggregation",
+        )
     )
     assert settings["scope"]["kind"] == GraderSettingKind.CHOICE
     assert settings["scope"]["choices"] == ["trace", "artifact"]

@@ -80,4 +80,4 @@ def test_the_criterion_judge_has_only_configurable_parameters() -> None:
     fallback = next(
         spec for spec in library_catalogue() if spec.fqn == CRITERION_JUDGE_FQN
     )
-    assert [param.name for param in fallback.params] == ["threshold"]
+    assert [param.name for param in fallback.params] == ["threshold", "judge_prompt"]

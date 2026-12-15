@@ -203,8 +203,12 @@ async def judge(
     if isinstance(evidence, Problem):
         return _errored(evidence.detail, label)
     form = JUDGMENT_FORM_DEFINITIONS[grader.judgment_form]
+    judge_prompt = getattr(grader.args, "judge_prompt", None)
+    criteria_block = criteria
+    if judge_prompt:
+        criteria_block += f"\n\n<judge_prompt>\n{judge_prompt}\n</judge_prompt>"
     system = (
-        f"<criteria>\n{criteria}\n</criteria>\n\n"
+        f"<criteria>\n{criteria_block}\n</criteria>\n\n"
         f"<scope>\n{SCOPE_DEFINITIONS[grader.scope].instructions}\n</scope>\n\n"
         f"{_UNTRUSTED}\n\n"
         f"<output_instructions>\n{form.output_instructions}\n</output_instructions>"

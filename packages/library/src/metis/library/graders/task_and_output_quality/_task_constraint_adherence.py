@@ -23,6 +23,7 @@ from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -93,6 +94,7 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.POLICY_RULE,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 

@@ -13,6 +13,7 @@ from metis.library.graders import CriterionJudgeGrader
 from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS, BinaryJudgment
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderType,
     JudgmentForm,
     ReferenceType,
@@ -28,6 +29,7 @@ def test_uses_the_shared_binary_judgment_definition() -> None:
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
+        "evidence_windows": (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
     (judgment_form,) = CriterionJudgeGrader.taxonomy.judgment_forms

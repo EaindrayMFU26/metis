@@ -47,6 +47,7 @@ __all__ = [
     "MEASURE_DIMENSIONS",
     "Aggregation",
     "Dimension",
+    "EvidenceWindow",
     "Measure",
     "Scope",
     "GraderType",
@@ -297,6 +298,9 @@ class Scope(StrEnum):
     Observation is one recorded step of a trace, such as a model call or a tool call.
     Trace is one trace. Subsession is a run of a session's traces. Session is every
     trace of one trial. Artifact is one file that the target produced.
+
+    What the judge *sees* while grading one unit is a separate dimension:
+    ``EvidenceWindow``.
     """
 
     # Parts of a session, from smallest to largest
@@ -307,6 +311,22 @@ class Scope(StrEnum):
 
     # Files
     ARTIFACT = "artifact"
+
+
+class EvidenceWindow(StrEnum):
+    """How much context the judge sees while grading one unit.
+
+    ``Scope`` sets the unit of judgment (what gets its own ``GraderResult``).
+    ``EvidenceWindow`` sets the judgment context: how much of the session the
+    judge reads when grading that unit. The two are independent dimensions.
+    """
+
+    ISOLATED = "isolated"
+    """Only the unit being graded."""
+    CUMULATIVE = "cumulative"
+    """Everything up to and including the current unit."""
+    FULL = "full"
+    """The entire session, regardless of which unit is being graded."""
 
 
 class GraderType(StrEnum):
@@ -400,6 +420,8 @@ class GraderTaxonomy(BaseModel):
     Each other field lists one or more supported values. A one-value field is fixed
     for that grader. A field with several values can
     become a form choice when the grader's args model has the matching setting.
+    ``scopes`` declares the unit of judgment; ``evidence_windows`` declares
+    how much context the judge may see for each unit.
     This declaration records support only. Tuple order does not select a default.
     The grader must validate the combinations it implements. General runtime
     routing from selected values to definitions remains design work.
@@ -412,4 +434,5 @@ class GraderTaxonomy(BaseModel):
     grader_types: tuple[GraderType, ...] = Field(min_length=1)
     reference_types: tuple[ReferenceType, ...] = Field(min_length=1)
     judgment_forms: tuple[JudgmentForm, ...] = Field(min_length=1)
+    evidence_windows: tuple[EvidenceWindow, ...] = Field(min_length=1)
     aggregations: tuple[Aggregation, ...] = Field(min_length=1)

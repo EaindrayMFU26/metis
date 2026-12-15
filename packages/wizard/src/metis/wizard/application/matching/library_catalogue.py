@@ -73,6 +73,7 @@ def _type_name(annotation: object) -> str:
 
 _TAXONOMY_SETTINGS = {
     "scope": "scopes",
+    "evidence_window": "evidence_windows",
     "judgment_form": "judgment_forms",
     "aggregation": "aggregations",
 }
