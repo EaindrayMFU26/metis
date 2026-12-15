@@ -14,6 +14,7 @@ from metis.library.judge import judge, section
 from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -137,6 +138,7 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
         grader_types=(GraderType.LLM, GraderType.DETERMINISTIC),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

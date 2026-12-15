@@ -13,6 +13,7 @@ from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -66,6 +67,7 @@ class ToneAppropriatenessGrader(Grader[ToneAppropriatenessArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

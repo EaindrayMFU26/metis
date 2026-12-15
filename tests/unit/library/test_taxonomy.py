@@ -43,6 +43,7 @@ def declaration() -> dict[str, object]:
         "grader_types": ["llm"],
         "reference_types": ["rubric_based"],
         "judgment_forms": ["binary"],
+        "evidence_windows": ["full"],
         "aggregations": ["none_single_score"],
     }
 
@@ -83,6 +84,7 @@ def test_measure_rejects_collections(declaration, measures) -> None:
         ("grader_types", taxonomy.GraderType),
         ("reference_types", taxonomy.ReferenceType),
         ("judgment_forms", taxonomy.JudgmentForm),
+        ("evidence_windows", taxonomy.EvidenceWindow),
         ("aggregations", taxonomy.Aggregation),
     ],
 )

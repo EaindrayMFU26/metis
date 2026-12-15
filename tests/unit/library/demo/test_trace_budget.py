@@ -14,6 +14,7 @@ from metis.library.grader import Grader, LLMSettings
 from metis.library.graders.demo import DemoTraceBudgetArgs, DemoTraceBudgetGrader
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderType,
     JudgmentForm,
     Measure,
@@ -83,6 +84,7 @@ class TestArgs:
             "grader_types": (GraderType.DETERMINISTIC,),
             "reference_types": (ReferenceType.POLICY_RULE,),
             "judgment_forms": (JudgmentForm.BINARY,),
+            "evidence_windows": (EvidenceWindow.FULL,),
             "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
         }
 

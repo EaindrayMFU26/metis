@@ -24,6 +24,7 @@ from metis.library.judge import judge, section
 from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -69,6 +70,7 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

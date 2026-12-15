@@ -12,6 +12,7 @@ from metis.library.grader import Grader, GraderArgs
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -49,6 +50,7 @@ class ExecutionStepCountGrader(Grader[ExecutionStepCountArgs]):
         grader_types=(GraderType.DETERMINISTIC,),
         reference_types=(ReferenceType.POLICY_RULE,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

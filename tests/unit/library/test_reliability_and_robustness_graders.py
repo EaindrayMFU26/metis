@@ -29,6 +29,7 @@ from metis.library.graders.reliability_and_robustness._long_task_performance_sta
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderType,
     JudgmentForm,
     Measure,
@@ -156,6 +157,7 @@ def test_declares_its_taxonomy(
         "grader_types": (grader_type,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
+        "evidence_windows": (EvidenceWindow.FULL,),
         "aggregations": (aggregation,),
     }
 

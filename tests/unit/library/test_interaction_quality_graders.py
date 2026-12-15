@@ -31,6 +31,7 @@ from metis.library.graders import (
 from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderType,
     JudgmentForm,
     Measure,
@@ -160,6 +161,7 @@ def test_declares_its_measure_and_scopes(grader_cls) -> None:
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
+        "evidence_windows": (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
 

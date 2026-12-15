@@ -21,6 +21,7 @@ from metis.library.judge import judge_against_sources, sources_block
 from metis.library.scope import ArtifactArgs, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -73,6 +74,7 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

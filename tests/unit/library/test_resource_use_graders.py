@@ -34,6 +34,7 @@ from metis.library.graders.resource_use._token_usage import TokenUsageArgs
 from metis.library.graders.resource_use._tool_call_count import ToolCallCountArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderType,
     JudgmentForm,
     Measure,
@@ -108,6 +109,7 @@ def test_declares_its_taxonomy(grader_cls: type, measure: Measure) -> None:
         "grader_types": (GraderType.DETERMINISTIC,),
         "reference_types": (ReferenceType.POLICY_RULE,),
         "judgment_forms": (JudgmentForm.BINARY,),
+        "evidence_windows": (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
 

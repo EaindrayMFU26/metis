@@ -28,7 +28,7 @@ from metis.core.trace_processing import (
     select_session,
     turns,
 )
-from metis.library.taxonomy import Scope
+from metis.library.taxonomy import EvidenceWindow, Scope
 from metis.library.text import NonEmptyText  # noqa: TC001 — a Pydantic field type
 
 if TYPE_CHECKING:
@@ -84,6 +84,11 @@ SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
     Scope.OBSERVATION: ObservationArgs,
 }
 """The settings class that a grader's args model inherits for each scope it declares."""
+
+
+EVIDENCE_WINDOW_DEFINITIONS: frozenset[EvidenceWindow] = frozenset(EvidenceWindow)
+"""Every evidence window value is valid. The assembly logic that implements each window
+is per-scope, inside ``ScopeDefinition``, not per-window."""
 
 
 @dataclass(frozen=True)

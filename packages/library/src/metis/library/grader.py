@@ -34,8 +34,18 @@ from metis.core.grading import GraderResult
 from metis.core.logging import get_logger
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS
-from metis.library.scope import SCOPE_DEFINITIONS, SCOPE_SETTINGS
-from metis.library.taxonomy import Aggregation, GraderTaxonomy, JudgmentForm, Scope
+from metis.library.scope import (
+    EVIDENCE_WINDOW_DEFINITIONS,
+    SCOPE_DEFINITIONS,
+    SCOPE_SETTINGS,
+)
+from metis.library.taxonomy import (
+    Aggregation,
+    EvidenceWindow,
+    GraderTaxonomy,
+    JudgmentForm,
+    Scope,
+)
 from metis.library.text import NonEmptyText
 
 if TYPE_CHECKING:
@@ -55,7 +65,7 @@ class GraderArgs(BaseModel):
     of silently taking its default. Frozen, because one grader, and so one args object, is
     shared by every concurrent grader run of its criterion.
 
-    ``threshold`` and the three taxonomy settings are the same on every grader. A taxonomy
+    ``threshold`` and the taxonomy settings are the same on every grader. A taxonomy
     setting of ``None`` means the grader's first declared value, and ``Grader.__init__`` rejects
     a value the grader does not declare. A spec author sets one only on a grader that declares
     more than one value.
@@ -68,6 +78,11 @@ class GraderArgs(BaseModel):
     ``0.0``/``1.0`` scores of a binary grader, so only graders with graded scores need it set."""
     scope: Scope | None = Field(default=None, exclude_if=lambda value: value is None)
     """Which part of the session to judge, from the grader's ``taxonomy.scopes``."""
+    evidence_window: EvidenceWindow | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """How much of the session the judge sees when grading one unit, from the grader's
+    ``taxonomy.evidence_windows``."""
     judgment_form: JudgmentForm | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -95,6 +110,12 @@ class JudgeArgs(GraderArgs):
     """The largest estimated request that one judge call may send. The engine resolves it
     before validation (``grader_args.max_input_tokens``, then ``JUDGE_MAX_INPUT_TOKENS``, then
     this default). Check it with ``input_budget_error`` before each model call."""
+
+    judge_prompt: NonEmptyText | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    """Extra instructions for the judge, appended to the grader's built-in criteria. A spec
+    author sets this to steer the judgment without replacing the grader's own prompt."""
 
     @field_validator("max_input_tokens", mode="before")
     @classmethod
@@ -176,6 +197,7 @@ ArgsT = TypeVar("ArgsT", bound=GraderArgs)
 
 _TAXONOMY_SETTINGS = (
     ("scope", "scopes"),
+    ("evidence_window", "evidence_windows"),
     ("judgment_form", "judgment_forms"),
     ("aggregation", "aggregations"),
 )
@@ -259,6 +281,7 @@ class Grader(abc.ABC, Generic[ArgsT]):
                 )
         for values, definitions in (
             (taxonomy.scopes, SCOPE_DEFINITIONS),
+            (taxonomy.evidence_windows, EVIDENCE_WINDOW_DEFINITIONS),
             (taxonomy.judgment_forms, JUDGMENT_FORM_DEFINITIONS),
             (taxonomy.aggregations, AGGREGATION_DEFINITIONS),
         ):
@@ -271,6 +294,11 @@ class Grader(abc.ABC, Generic[ArgsT]):
     def scope(self) -> Scope:
         """The scope set for this criterion, or the grader's first declared scope."""
         return self.args.scope or self._declared().scopes[0]
+
+    @property
+    def evidence_window(self) -> EvidenceWindow:
+        """The evidence window set for this criterion, or the grader's first declared one."""
+        return self.args.evidence_window or self._declared().evidence_windows[0]
 
     @property
     def judgment_form(self) -> JudgmentForm:

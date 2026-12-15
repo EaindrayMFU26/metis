@@ -31,6 +31,7 @@ from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
+    EvidenceWindow,
     GraderTaxonomy,
     GraderType,
     JudgmentForm,
@@ -91,6 +92,7 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 
