@@ -84,32 +84,32 @@ Run the bundled example experiment to verify everything works end-to-end.
 
 ### The Example Experiment
 
-The directory `packages/engine/examples/http-agentic_eval_toyapp-1/` contains a small experiment definition for the bundled toy app. The persona, task descriptions, and grader selection assume that app's API.
+The directory `packages/engine/examples/http-northstar_hr_assistant-lite/` contains a small experiment definition for the bundled toy app, the Northstar HR Assistant. The personas, task descriptions, and grader selection assume that app's API. The full version of the same experiment, with three Trials for each Task, is in `http-northstar_hr_assistant-1/`.
 
 ```
 examples/
-└── http-agentic_eval_toyapp-1/   # Three Tasks, one Trial each, no uploaded files
+└── http-northstar_hr_assistant-lite/   # Four Tasks, one Trial each, two of them upload a file
     ├── specification.yaml
-    ├── toyapp-api.yaml           # The target binding
-    └── fixtures/
+    ├── toyapp-api.yaml                 # The target binding
+    └── fixtures/                       # mc-01.txt, receipt-01.png
 ```
 
 ### Run It
 
-The commands below use `examples/http-agentic_eval_toyapp-1/`, which is small enough for a quick first run.
+The commands below use `examples/http-northstar_hr_assistant-lite/`, which is small enough for a quick first run.
 
 ```bash
-metis engine run --input-dir packages/engine/examples/http-agentic_eval_toyapp-1/
+metis engine run --input-dir packages/engine/examples/http-northstar_hr_assistant-lite/
 ```
 
 To run the phases separately, use `simulate` first. It prints the exact `evaluate` command for the output directory it created. `evaluate` scores the directory that you name:
 
 ```bash
-metis engine simulate --input-dir packages/engine/examples/http-agentic_eval_toyapp-1/
-metis engine evaluate --experiment-dir evaluations/experiments/toyapp-http-simple-20260820-143000/
+metis engine simulate --input-dir packages/engine/examples/http-northstar_hr_assistant-lite/
+metis engine evaluate --experiment-dir evaluations/experiments/northstar-hr-assistant-lite-20260820-143000/
 ```
 
-`evaluations/experiments/toyapp-http-simple-20260820-143000/` is the output directory that `simulate` created. The name is only a sample: `simulate` makes the real name from the experiment `id` and the start time of the run, so use the path that `simulate` printed.
+`evaluations/experiments/northstar-hr-assistant-lite-20260820-143000/` is the output directory that `simulate` created. The name is only a sample: `simulate` makes the real name from the experiment `id` and the start time of the run, so use the path that `simulate` printed.
 
 `evaluate` grades a trial only when Langfuse has stored nothing new for it for 30 seconds (the quiet window) and no trace is empty. METIS cannot know when a conversation has ended, so it reads the newest `updatedAt` that Langfuse stores for the trial and waits until that time is 30 seconds old. Old traces are graded on the first check. Set `LANGFUSE_METIS_QUIET_SECONDS` in `.env` to change the 30 seconds, for example when your target sends its traces late. The timeout, `--langfuse-timeout` (default 90 seconds), is the longest time that `evaluate` waits for each trial. If the traces are not ready when the timeout ends, the trial fails with `no traces in Langfuse` or `traces still changing in Langfuse` and gets no grades. The timeout must be at least as long as the quiet window, because a trial that has just finished needs the full quiet window before it can be graded. `logs/evaluate.log` has a `TRACE WAIT` line for each trial with the number of checks and the seconds waited. Data that Langfuse stores later than the quiet window is not graded.
 
@@ -122,9 +122,9 @@ The website explains each step in full: [Run your evaluations](https://govtech-r
 If simulation stops before all runs finish, continue the output directory that you name. `simulate` prints this exact command, so you never retype a timestamp:
 
 ```bash
-metis engine simulate --resume --experiment-dir evaluations/experiments/toyapp-http-simple-20260820-143000/
+metis engine simulate --resume --experiment-dir evaluations/experiments/northstar-hr-assistant-lite-20260820-143000/
 # or run the remaining simulation and then evaluate everything:
-metis engine run --resume --experiment-dir evaluations/experiments/toyapp-http-simple-20260820-143000/
+metis engine run --resume --experiment-dir evaluations/experiments/northstar-hr-assistant-lite-20260820-143000/
 ```
 
 Resume reads the experiment and the fixtures from the frozen `specification/` snapshot in the named directory, not from the source directory. It runs again only the trials that did not end: a record that is missing, unreadable, or not valid, or a record with stop reason `interrupted`. A trial that ended is not run again, whatever its result, so a `system_error` trial stays failed. Some system errors are retried up to the trial's retry limit, and others, such as a failed user-agent LLM call or `fixture_never_uploaded`, end the trial on the first try; resume runs neither again. To run failed trials again, start a new experiment with `simulate --input-dir`, which runs every trial again, not only the failed ones. Resume appends to the experiment-level simulation log. Extra trial folders are ignored. A valid record is complete even if an artifact file is missing. Passing `--resume` with `--input-dir` is an error: the message lists the outputs that exist for the experiment `id` and names the correct flag.
@@ -155,7 +155,7 @@ The combined `run` command closes the Simulation TUI before it starts the evalua
 Each execution produces output in `evaluations/experiments/<id>-<timestamp>/`, under the project folder. The project folder is the working directory or the nearest folder above it that has a `pyproject.toml`. To choose it yourself, see [Simulation options](#simulation-options). The `outputs/reports/` directory is created by `evaluate` or `run`, which write `results.json`; `metis insights report` adds `report.json` and `report.html`. Simulation-only runs stop after `outputs/trials/` and `logs/`:
 
 ```text
-evaluations/experiments/toyapp-http-simple-20260730-143022/
+evaluations/experiments/northstar-hr-assistant-lite-20260730-143022/
 ├── specification/             # A frozen copy of the --input-dir folder
 │   ├── specification.yaml
 │   └── fixtures/
@@ -240,7 +240,7 @@ status, failure-evidence, and information-architecture rules.
 For the browser runner, set `HEADED=true` to show the browser window. The bundled example selects the HTTP runner. To use the browser runner, set `runner_factory_ref` to `metis.engine.simulation.runners.browser.BrowserRunnerFactory` and supply its credentials:
 
 ```bash
-HEADED=true metis engine simulate --input-dir packages/engine/examples/http-agentic_eval_toyapp-1/
+HEADED=true metis engine simulate --input-dir packages/engine/examples/http-northstar_hr_assistant-lite/
 ```
 
 ---
@@ -265,10 +265,10 @@ id: my-evaluation
 runner_factory_ref: metis.engine.simulation.runners.http.HttpRunnerFactory
 target_binding: toyapp-api.yaml
 target:
-  name: Northstar Policy & Report Assistant
+  name: Northstar HR Assistant
   users: Employees of a fictional company.
   description: Answers employee policy questions from a fixed document collection, and
-    analyses reports that employees upload. Each message goes to one of the two jobs only.
+    reviews a medical certificate or an expense receipt that an employee uploads.
 ```
 
 | Field | Required | Description |
@@ -497,7 +497,7 @@ The flags below are optional and apply to both modes:
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--experiment-dir` | (required) | One output directory that `simulate` created, for example `evaluations/experiments/toyapp-http-simple-20260820-143000/`. It must hold a `specification/` snapshot |
+| `--experiment-dir` | (required) | One output directory that `simulate` created, for example `evaluations/experiments/northstar-hr-assistant-lite-20260820-143000/`. It must hold a `specification/` snapshot |
 | `--langfuse-timeout` | `90` | Seconds to wait for each trial's Langfuse traces to be ready |
 | `--concurrency N` / `-c N` | `1` | Max concurrent sessions. Must be at least 1 |
 | `-v` / `-vv` | WARNING | Increase evaluation logging verbosity |
@@ -951,7 +951,7 @@ the grader configuration used for each Criterion.
 The [JSON Schema](../../packages/core/schemas/specification.schema.json) provides
 editor completion and shape validation. The engine also checks references and
 coverage when it loads the document. From a specification in
-`packages/engine/examples/http-agentic_eval_toyapp-1/`, use this editor directive:
+`packages/engine/examples/http-northstar_hr_assistant-1/`, use this editor directive:
 
 ```yaml
 # yaml-language-server: $schema=../../../core/schemas/specification.schema.json

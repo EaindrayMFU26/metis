@@ -7,7 +7,7 @@ the traces and writes `outputs/reports/results.json` but builds no report.
 ## Usage
 
 ```bash
-metis insights report --results-file evaluations/experiments/toyapp-http-simple-20260730-143022/outputs/reports/results.json
+metis insights report --results-file evaluations/experiments/northstar-hr-assistant-lite-20260730-143022/outputs/reports/results.json
 ```
 
 `evaluate` and `run` print this exact command, with the path already filled in, at the
@@ -24,7 +24,7 @@ The command finds the execution root from the `outputs/reports/` path. It reads
 the input snapshot and trial records, then writes reports beside the results:
 
 ```text
-evaluations/experiments/toyapp-http-simple-20260730-143022/
+evaluations/experiments/northstar-hr-assistant-lite-20260730-143022/
 ├── specification/specification.yaml
 └── outputs/
     ├── trials/*/record.json

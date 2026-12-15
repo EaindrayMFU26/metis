@@ -696,7 +696,7 @@ thus give it to each participant, and a website that gives credentials to its vi
 it on its server. That website must decide who gets a user account, and how many. The admin token
 opens only the user routes. Keep it for your own scripts.
 
-Each new user account gets its own demo Target, the Northstar Policy & Report Assistant, with
+Each new user account gets its own demo Target, the Northstar HR Assistant, with
 a done Interview and one finished Experiment. See
 [The demo Target](web.md#the-demo-target). A user account that exists before the server has
 this feature does not get one. For a workshop, set up the server before you make the user

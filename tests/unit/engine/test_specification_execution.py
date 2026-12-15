@@ -99,7 +99,7 @@ class TestSpecificationExecution:
         """The toy app example must load for execution."""
         path = (
             repo_root
-            / "packages/engine/examples/http-agentic_eval_toyapp-1/specification.yaml"
+            / "packages/engine/examples/http-northstar_hr_assistant-1/specification.yaml"
         )
         specification = Specification.model_validate(yaml.safe_load(path.read_text()))
-        assert specification.id == "toyapp-http-simple"
+        assert specification.id == "northstar-hr-assistant"

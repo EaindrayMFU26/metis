@@ -1082,7 +1082,9 @@ async def test_task_execution_settings_reach_worker_and_failure_records(
     from metis.engine.simulation.experiment import expand_trial_plan
 
     document = Specification.load_file(
-        Path("packages/engine/examples/http-agentic_eval_toyapp-1/specification.yaml")
+        Path(
+            "packages/engine/examples/http-northstar_hr_assistant-lite/specification.yaml"
+        )
     ).model_dump()
     task = document["tasks"][0]
     task.update(

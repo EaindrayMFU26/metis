@@ -51,8 +51,9 @@ pytestmark = pytest.mark.skipif(
     reason="Set METIS_RUN_RESOURCE_USE_E2E=1 to run live resource-use E2E tests.",
 )
 
+# The lite example has 4 Trials, so a live run fits in the simulation timeout below.
 _EXAMPLE_DIR = (
-    REPO_ROOT / "packages" / "engine" / "examples" / "http-agentic_eval_toyapp-1"
+    REPO_ROOT / "packages" / "engine" / "examples" / "http-northstar_hr_assistant-lite"
 )
 
 # ---------------------------------------------------------------------------
