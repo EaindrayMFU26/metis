@@ -112,14 +112,22 @@ def sources_block(scope: Scope, use: str) -> str:
     ``use`` says how the judge matches the output to the sources. The block says which part of
     the request is the assessed output, as ``judge_against_sources`` sends it.
     """
-    layout = (
-        "The text is the session transcript. The first attached file is the assessed "
-        "output. Use the transcript and any later attached files only as sources."
-        if scope == Scope.ARTIFACT
-        else "The assessed output is the assistant's reply in the last turn of the "
-        "evidence. Earlier turns, when they are shown, and any attached files are sources "
-        "only."
-    )
+    if scope == Scope.ARTIFACT:
+        layout = (
+            "The text is the session transcript. The first attached file is the assessed "
+            "output. Use the transcript and any later attached files only as sources."
+        )
+    elif scope == Scope.OBSERVATION:
+        layout = (
+            "The assessed output is the step's output in the evidence. Its input and any "
+            "attached files are sources only."
+        )
+    else:
+        layout = (
+            "The assessed output is the assistant's reply in the last turn of the "
+            "evidence. Earlier turns, when they are shown, and any attached files are "
+            "sources only."
+        )
     return (
         "\n\n<sources>\nThe sources are the content that the user gave the agent or that "
         "the agent retrieved in this session: messages, tool results, retrieved documents, "
@@ -133,8 +141,10 @@ async def judge_against_sources(
     """Judge each selected piece against the sources in the session (``sources_block``).
 
     Each file the user gave the target is attached. Under the trace scope, the earlier recorded
-    turns of the session come before the judged recorded turn. Under the artifact scope, the whole session
-    comes before the file. A source file that cannot be read errors the run.
+    turns of the session come before the judged recorded turn. Under the artifact scope, the
+    whole session comes before the file. Under the observation scope, nothing comes before the
+    step, because its instructions tell the judge that the rest of the conversation is not
+    shown. A source file that cannot be read errors the run.
     """
     fixtures = [
         render_artifact(Path(fixture.path))
@@ -154,7 +164,7 @@ async def judge_against_sources(
     for label, thing in selected.items():
         if grader.scope == Scope.ARTIFACT:
             earlier = session
-        elif isinstance(thing, Problem):
+        elif grader.scope == Scope.OBSERVATION or isinstance(thing, Problem):
             earlier = ()
         else:
             earlier = session[: thing[0].index]

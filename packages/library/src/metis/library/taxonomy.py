@@ -6,7 +6,7 @@ The conceptual hierarchy for one judgment is:
         Choose one subdimension, such as Task and Output Quality.
         Choose one attribute within it, such as factual_accuracy.
     Scope
-        Choose one subdimension, such as Interaction.
+        Choose one subdimension, such as the parts of a session.
         Choose one attribute within it, such as session.
     Mechanism
         For each subdimension, choose one attribute:
@@ -292,27 +292,21 @@ MEASURE_DIMENSIONS: Mapping[Measure, Dimension] = MappingProxyType(
 
 
 class Scope(StrEnum):
-    """Evidence units that can each receive one grader result.
+    """The part of a session that one grader result is about.
 
-    Interaction scopes select traces. Trace covers one trace. Subsession covers
-    a subset of a session's traces. Session covers all traces for one trial.
+    Observation is one recorded step of a trace, such as a model call or a tool call.
+    Trace is one trace. Subsession is a run of a session's traces. Session is every
+    trace of one trial. Artifact is one file that the target produced.
     """
 
-    # Atomic
-    MODEL_DECISION_GENERATION = "model_decision_generation"
-    MODEL_REASONING = "model_reasoning"  # Recorded reasoning only.
-    ARTIFACT = "artifact"
-    TOOL_SELECTION = "tool_selection"
-    TOOL_ARGUMENTS = "tool_arguments"
-    TOOL_EXECUTION = "tool_execution"
-    ENVIRONMENT_ACTION = (  # Recorded actions and effects only.
-        "environment_action"
-    )
-
-    # Interaction
+    # Parts of a session, from smallest to largest
+    OBSERVATION = "observation"
     TRACE = "trace"
     SUBSESSION = "subsession"
     SESSION = "session"
+
+    # Files
+    ARTIFACT = "artifact"
 
 
 class GraderType(StrEnum):

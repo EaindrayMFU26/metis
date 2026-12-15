@@ -24,7 +24,7 @@
 | Experiment | One execution of a **specification**, for one **target**: a collection of **runs**, one per **task**. Each start creates a new experiment with a frozen copy of the specification, so one specification can have many experiments, each keeping the version it ran. An experiment goes through two **experiment phases**. |
 | Experiment Phase | One stage of an **experiment**: `simulating` runs its **trials**, and `evaluating` grades them into `results.json`. Insights has no experiment phase. |
 | Grader | A procedure that evaluates a **trial** against one or more **criteria** and produces a **trial score**. |
-| Scope | The evidence unit that a **grader** assesses, such as tool arguments, an artefact, a trace, a subsession, or a session. A grader declares its supported scopes. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
+| Scope | The evidence unit that a **grader** assesses, such as tool arguments, an artefact, an observation, a trace, a subsession, or a session. A grader declares its supported scopes. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
 | Trial Score | The value produced by applying a **grader** to a **trial** for a particular **criterion**. In code, it is the score of one `GraderRecord`: one grader on one trial for one criterion. A grader returns one `GraderResult` per scope item, and insights combines their scores into the record's score. |
 | Grader Passing Threshold | A configurable rule applied to the **trial score** from the **grader** to mark it as pass or fail. |
 | Result | The pass rate of a set of **trial scores**. `results.json` holds one record per trial score, and a Result is the pass rate computed from them. |

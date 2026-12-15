@@ -19,8 +19,10 @@ from pydantic import BaseModel, Field
 from metis.core.trace_processing import (
     FileInput,
     render_artifact,
+    render_observation,
     render_session,
     select_by_artifact,
+    select_by_observation,
     select_by_turn,
     select_by_window,
     select_session,
@@ -64,10 +66,22 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
+class ObservationArgs(BaseModel):
+    """The settings of the ``observation`` scope. With neither set, every observation in the
+    session is judged, each on its own."""
+
+    observation_type: NonEmptyText | None = None
+    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``, in
+    any case."""
+    observation_name: NonEmptyText | None = None
+    """Judge only observations with this name, such as a tool's name."""
+
+
 SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
     Scope.TRACE: TraceArgs,
     Scope.SUBSESSION: SubsessionArgs,
     Scope.ARTIFACT: ArtifactArgs,
+    Scope.OBSERVATION: ObservationArgs,
 }
 """The settings class that a grader's args model inherits for each scope it declares."""
 
@@ -121,5 +135,17 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
         instructions=("Judge only the attached file."),
         select=lambda input, args: select_by_artifact(input, args.artifact),
         render=render_artifact,
+    ),
+    Scope.OBSERVATION: ScopeDefinition(
+        instructions=(
+            "Judge only the one recorded step in the evidence, from what it received and "
+            "what it returned. It is one step of a larger conversation that is not shown."
+        ),
+        select=lambda input, args: select_by_observation(
+            turns(input.traces),
+            type=args.observation_type,
+            name=args.observation_name,
+        ),
+        render=render_observation,
     ),
 }

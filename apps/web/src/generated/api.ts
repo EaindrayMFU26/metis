@@ -3337,13 +3337,14 @@ export interface components {
         };
         /**
          * Scope
-         * @description Evidence units that can each receive one grader result.
+         * @description The part of a session that one grader result is about.
          *
-         *     Interaction scopes select traces. Trace covers one trace. Subsession covers
-         *     a subset of a session's traces. Session covers all traces for one trial.
+         *     Observation is one recorded step of a trace, such as a model call or a tool call.
+         *     Trace is one trace. Subsession is a run of a session's traces. Session is every
+         *     trace of one trial. Artifact is one file that the target produced.
          * @enum {string}
          */
-        Scope: "model_decision_generation" | "model_reasoning" | "artifact" | "tool_selection" | "tool_arguments" | "tool_execution" | "environment_action" | "trace" | "subsession" | "session";
+        Scope: "observation" | "trace" | "subsession" | "session" | "artifact";
         /** Scores */
         Scores: {
             graderPassRate: components["schemas"]["GraderPassRate"];

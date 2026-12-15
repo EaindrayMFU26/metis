@@ -15,10 +15,11 @@ from metis.core.trace_processing import (
     render_session,
     turns,
 )
-from metis.core.traces import Observation, Trace
+from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs, LLMSettings
-from metis.library.judge import judge
+from metis.library.judge import judge, judge_against_sources, sources_block
+from metis.library.scope import ObservationArgs
 from metis.library.taxonomy import (
     Aggregation,
     GraderTaxonomy,
@@ -33,7 +34,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from metis.core.grading import GradingOutput
-    from metis.core.traces import GradingInput
 
 
 class _Args(JudgeArgs):
@@ -259,3 +259,65 @@ def test_the_text_budget_ignores_a_file(tmp_path: Path) -> None:
     assert over.status == "errored"
     assert "the limit is 1,000" in over.reason
     assert requests == []
+
+
+def test_the_sources_block_names_the_steps_output_under_the_observation_scope() -> None:
+    block = sources_block(Scope.OBSERVATION, "Match each claim.")
+    assert "The assessed output is the step's output in the evidence." in block
+    assert "last turn" not in block
+
+
+class _StepArgs(JudgeArgs, ObservationArgs):
+    pass
+
+
+class _StepGrader(Grader[_StepArgs]):
+    args_model = _StepArgs
+    taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
+        measure=None,
+        scopes=(Scope.OBSERVATION,),
+        grader_types=(GraderType.LLM,),
+        reference_types=(ReferenceType.RUBRIC_BASED,),
+        judgment_forms=(JudgmentForm.BINARY,),
+        aggregations=(Aggregation.NONE_SINGLE_SCORE,),
+    )
+
+    async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
+        raise NotImplementedError
+
+
+def test_judge_against_sources_sends_no_earlier_turns_under_the_observation_scope() -> (
+    None
+):
+    # The observation scope tells the judge the rest of the conversation is not shown.
+    def trace(id: str, *extra: Observation) -> Trace:
+        root = Observation(id=f"{id}-root", trace_id=id, input="q", output="a")
+        return Trace(id=id, session_id="s", observations=(root, *extra))
+
+    tool = Observation(
+        id="tool",
+        trace_id="t2",
+        type="TOOL",
+        name="search",
+        parent_observation_id="t2-root",
+        input={"q": "x"},
+        output="found",
+    )
+    grading_input = GradingInput(
+        session_id="s", traces=(trace("t1"), trace("t2", tool))
+    )
+    requests: list[dict[str, Any]] = []
+    client = judge_client(json.dumps(_reply(1)), requests)
+    args = _StepArgs(model="test-judge", observation_type="TOOL")
+
+    async def run() -> GradingOutput:
+        async with client:
+            return await judge_against_sources(
+                _StepGrader(args), LLMSettings(client), grading_input, "Check it."
+            )
+
+    asyncio.run(run())
+    [request] = requests
+    texts = [p for p in request["input"][1]["content"] if p["type"] == "input_text"]
+    assert len(texts) == 1
+    assert "## Turn 1" not in texts[0]["text"]
