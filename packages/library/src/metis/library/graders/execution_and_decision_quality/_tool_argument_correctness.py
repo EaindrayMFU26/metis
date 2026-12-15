@@ -36,6 +36,7 @@ from metis.library.taxonomy import (
     ReferenceType,
     Scope,
 )
+from metis.library.tool_activity import has_tool_activity
 
 if TYPE_CHECKING:
     from metis.core.traces import GradingInput
@@ -170,7 +171,7 @@ class ToolArgumentCorrectnessGrader(Grader[ToolArgumentCorrectnessArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not any(turn.tool_calls for turn in turns(input.traces)):
+        if not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no recorded tool calls, so there are no tool arguments "
                 "to judge."

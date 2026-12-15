@@ -157,7 +157,6 @@ def _agent(turn: _Turn, name: str, parent: str, user: str, reply: str) -> str:
         seconds=30.0,
         input=user,
         output=reply,
-        metadata={"attributes.agno.tools": list(_TOOLS[name])},
     )
 
 

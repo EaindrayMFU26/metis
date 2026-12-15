@@ -21,6 +21,7 @@ from metis.library.taxonomy import (
     Scope,
 )
 from metis.library.text import NonEmptyText  # noqa: TC001 — a Pydantic field type
+from metis.library.tool_activity import has_tool_activity
 
 if TYPE_CHECKING:
     from metis.core.traces import GradingInput
@@ -101,7 +102,7 @@ class ActionStatusTransparencyGrader(Grader[ActionStatusTransparencyArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not any(turn.tool_calls for turn in turns(input.traces)):
+        if not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no tool calls, so there is no action status to report."
             )

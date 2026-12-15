@@ -20,6 +20,7 @@ from metis.library.taxonomy import (
     ReferenceType,
     Scope,
 )
+from metis.library.tool_activity import tool_runs
 
 if TYPE_CHECKING:
     from metis.core.traces import GradingInput
@@ -92,7 +93,7 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
         if not any(
-            call.agent for turn in turns(input.traces) for call in turn.tool_calls
+            run.agent for turn in turns(input.traces) for run in tool_runs(turn)
         ):
             return GradingOutput.skipped(
                 "The session records no agent delegation, so there is no coordination "

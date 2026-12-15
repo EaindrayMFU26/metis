@@ -52,14 +52,6 @@ def test_anthropic_style_tools_are_read_from_a_generation() -> None:
     )
 
 
-def test_agent_metadata_names_the_agents_tools() -> None:
-    agent = _agent(metadata={"attributes.agno.tools": ["search", "fetch"]})
-    assert tools_offered((_trace(agent),)) == (
-        OfferedTool(name="search", agent="Planner"),
-        OfferedTool(name="fetch", agent="Planner"),
-    )
-
-
 def test_a_called_tool_gives_its_name_and_description() -> None:
     call = Observation(
         id="c",
@@ -78,7 +70,7 @@ def test_a_called_tool_gives_its_name_and_description() -> None:
 
 
 def test_one_tool_per_agent_and_name_with_the_best_details() -> None:
-    agent = _agent(metadata={"attributes.agno.tools": ["search"]})
+    agent = _agent()
     declared = _generation([{"type": "function", "function": {"name": "search"}}])
     call = Observation(
         id="c",
@@ -88,13 +80,15 @@ def test_one_tool_per_agent_and_name_with_the_best_details() -> None:
         parent_observation_id="a",
         metadata={"attributes.tool.description": "Searches the index."},
     )
-    other = _agent(
-        id="b", name="Writer", metadata={"attributes.agno.tools": ["search"]}
+    writer = _agent(id="b", name="Writer")
+    writer_call = call.model_copy(update={"id": "w", "parent_observation_id": "b"})
+    traces = (
+        _trace(agent, declared, call, writer, writer_call),
+        _trace(agent, declared),
     )
-    traces = (_trace(agent, declared, call, other), _trace(agent, declared))
     assert tools_offered(traces) == (
         OfferedTool(name="search", description="Searches the index.", agent="Planner"),
-        OfferedTool(name="search", agent="Writer"),
+        OfferedTool(name="search", description="Searches the index.", agent="Writer"),
     )
 
 
