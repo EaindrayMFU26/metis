@@ -122,7 +122,7 @@ from metis.core.logging import get_logger
 from metis.core.traces import Observation, Trace  # noqa: TC001
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from metis.core.artifacts import Artifact
     from metis.core.traces import GradingInput
@@ -189,12 +189,18 @@ class Turn(BaseModel, frozen=True):
     trace: Trace
     dialogue_observation: Observation
     """The observation that holds the turn's user message and reply. It is ``trace.root``,
-    unless the root's input is empty. Then it is the highest span, agent or chain below the
-    root whose input holds a user message. This happens when a traced web
-    framework, such as FastAPI, records the request as a step above the application's own
-    (the "dialogue observation" in ``docs/trace-contract.md``)."""
+    unless the root's input is empty. This happens when a traced web framework, such as
+    FastAPI, records the request as a step above the application's own (the "dialogue
+    observation" in ``docs/trace-contract.md``). Then it is a span, agent or chain on the
+    highest level below the root that has one that could hold the turn. On that level, a
+    step whose input holds a user message comes first. Next comes a step whose input is
+    arguments that hold the user's message, as for ``user``, and then a step whose input
+    is other arguments. A step with arguments counts only when it records an output."""
     user: str | Problem
-    """``dialogue_observation.input`` as user text."""
+    """``dialogue_observation.input`` as user text. When the input is arguments, a dict of
+    what the application called the step with, such as a LangGraph graph's
+    ``{"incoming": ..., "tenant": ...}``, it is the value in it, at any depth, that a model
+    call in the trace was sent, unchanged, as its newest user message."""
     reply: str | Problem
     """``dialogue_observation.output`` as assistant text, or as JSON text when it is a JSON
     object or array that is not a chat message."""
@@ -1066,13 +1072,14 @@ def _sum_cost(calls: Sequence[_Call]) -> float | None:
 
 def _turn(index: int, trace: Trace) -> Turn:
     by_id = {observation.id: observation for observation in trace.observations}
-    dialogue = _find_dialogue_observation(trace)
+    sent_as_user = _user_messages_sent(trace)
+    dialogue = _find_dialogue_observation(trace, sent_as_user)
     sent = _recorded_text(dialogue, "output")
     return Turn(
         index=index,
         trace=trace,
         dialogue_observation=dialogue,
-        user=_locate_value(text_of(dialogue.input, role="user"), dialogue, "input"),
+        user=_locate_value(_user_of(dialogue, sent_as_user), dialogue, "input"),
         reply=_locate_value(
             _reply_of(dialogue.output, recorded=sent), dialogue, "output"
         ),
@@ -1084,6 +1091,102 @@ def _turn(index: int, trace: Trace) -> Turn:
         target_errors=_target_errors(trace, dialogue),
         events=_events(index, trace, by_id, dialogue),
     )
+
+
+def _user_of(dialogue: Observation, sent_as_user: Sequence[str]) -> str | Problem:
+    """The user's message in ``dialogue``'s input. When the input is arguments, not chat
+    messages, it is the value that a model call was sent as its newest user message.
+
+    Arguments are a dict of what the application called the step with, and Langfuse records
+    them as the step's input. Three common ways of tracing an app produce them:
+
+    - *Langfuse's ``@observe`` decorator* records a function's arguments, such as
+      ``{"args": ["Move my booking", "u-42"], "kwargs": {}}``.
+    - *A LangChain prompt chain*, traced with Langfuse's LangChain callback, records the
+      template's variables, such as ``{"question": ..., "company": ...}``.
+    - *A LangGraph graph*, traced with the same callback, records the fields the app gave
+      the graph, such as ``{"incoming": "Move my booking", "tenant": "t-1"}``.
+
+    Nothing in the arguments says which value holds the user's words. Their names are the
+    application's own, so another app might call the field ``question`` or nest it in
+    ``{"request": {"text": ...}}``, and most arguments also hold other text, such as a
+    tenant's name.
+
+    The model calls supply the missing label. Langfuse records each call's input as chat
+    messages, so a call shows which text the app sent the model as the user's. METIS shows
+    the argument's value, not the call's text, so wording the app adds around the user's
+    words in a call never reaches the judge.
+
+    When no value matches, the judge sees why the message is unreadable rather than a
+    guess. METIS never looks a value up by name, such as ``incoming``, because it reads
+    any application and cannot know the names each one chose.
+    """
+    value = dialogue.input
+    if not isinstance(value, dict) or not isinstance(messages_of(value), Problem):
+        return text_of(value, role="user")
+    found = _user_from_arguments(value, sent_as_user)
+    if found is None:
+        return Problem(
+            kind="unsupported",
+            detail=f"the step's input is arguments ({_describe(value)}), and no model call "
+            "was sent any of them as the user's message",
+        )
+    logger.info(
+        "[trace_processing] trace %s: %s records arguments, so the user's message is the "
+        "one a model call was sent",
+        dialogue.trace_id,
+        dialogue.name,
+    )
+    return _media_problem(found) or found
+
+
+def _user_messages_sent(trace: Trace) -> list[str]:
+    """The newest user message of each model call in ``trace``, oldest call first.
+
+    A call is sent the conversation so far, so in a later turn it also holds the user's
+    earlier messages. Its newest user message is this turn's.
+
+    The calls are kept in time order so that ``_user_from_arguments`` tries them in that order.
+    The order only matters when two calls were sent different text that is each among the
+    arguments. Every call in the trace counts, at any depth, because LangGraph runs each
+    model call inside a node of its own, often two or three steps below the graph's.
+    """
+    calls = sorted(
+        (o for o in trace.observations if o.type == "GENERATION"),
+        key=lambda o: _when(o.start_time),
+    )
+    texts = (text_of(o.input, role="user") for o in calls)
+    return [text for text in texts if isinstance(text, str) and text.strip()]
+
+
+def _user_from_arguments(value: object, sent_as_user: Sequence[str]) -> str | None:
+    """The text in ``value``, at any depth, that equals a message in ``sent_as_user``, trying
+    those messages in order. ``None`` when none is equal.
+
+    Only an exact match counts. A short value, such as a tenant name, can appear inside a
+    message the app wrote around the user's words, so a value found inside a message would
+    be shown as if the user had typed it. With an exact match, a routing call sent
+    "Classify this message: Move my booking" simply matches nothing, and a later call
+    that was sent "Move my booking" unchanged supplies the match.
+
+    Every text in the arguments is searched, at any depth, because apps nest their values
+    differently. The search stays cheap however many arguments there are: one pass
+    collects the texts into a set, and each message is then one lookup.
+    """
+    texts = set(_texts_in(value))
+    return next((text for text in sent_as_user if text in texts), None)
+
+
+def _texts_in(value: object) -> Iterator[str]:
+    """Every string in a JSON value, inside dicts and lists at any depth."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _texts_in(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _texts_in(item)
 
 
 def _reply_of(value: object, *, recorded: str | None = None) -> str | Problem:
@@ -1108,16 +1211,67 @@ def _agent_of(observation: Observation, by_id: dict[str, Observation]) -> str | 
     return None
 
 
-def _find_dialogue_observation(trace: Trace) -> Observation:
+def _find_dialogue_observation(
+    trace: Trace, sent_as_user: Sequence[str]
+) -> Observation:
     """The observation holding the turn's user message and reply; see
     ``Turn.dialogue_observation``.
 
-    Below an empty root, the search goes down one level at a time, so the highest step that
-    qualifies wins. Only a span, agent or chain qualifies (``_CONTAINER_TYPES``).
+    Below an empty root, the search goes down one level at a time, and the first level with
+    a step that could hold the turn decides. Only a span, agent or chain can
+    (``_CONTAINER_TYPES``). On that level the best step wins, ranked by ``_turn_rank``.
+
+    The highest level decides before the rank does, because a LangGraph graph's nodes sit
+    one level below the graph's own step. Each node's input is the graph state, which holds
+    chat messages, so a node would outrank the graph step if the rank came first. The
+    newest of those messages can be an earlier turn's, and the node's output is only the
+    fields it changed.
     """
     root = trace.root
     if not _is_empty(root.input):
         return root
+    for level in _levels_below(trace):
+        ranked = [
+            (rank, o)
+            for o in level
+            if o.type in _CONTAINER_TYPES
+            and (rank := _turn_rank(o, sent_as_user)) is not None
+        ]
+        if ranked:
+            best = min(rank for rank, _ in ranked)
+            return _earliest_of(trace, [o for rank, o in ranked if rank == best])
+    return root
+
+
+def _turn_rank(observation: Observation, sent_as_user: Sequence[str]) -> int | None:
+    """How well a step below an empty root could hold the turn, best first, or ``None``
+    when it cannot.
+
+    - *0*: its input holds a user message, as chat messages or a plain string.
+    - *1*: its input is arguments with a value in ``sent_as_user``, and it records an
+      output.
+    - *2*: its input is arguments with no such value, and it records an output. The turn
+      is read from it with an unreadable user message, rather than from a step further
+      down that holds the wrong one.
+
+    A step with arguments must record an output. A web framework's step that records only
+    the request body, such as ``{"body": {"message": ...}}``, then never holds the turn in
+    place of the application's own step below it. A target that failed records no output
+    on its own step either, so the turn is read from the empty root, as "the target
+    returned no reply". Ranking matching arguments above the rest keeps a dependency
+    traced beside the turn step, such as an ``auth(token)`` check, from being read in its
+    place.
+    """
+    value = observation.input
+    if _holds_user_message(value):
+        return 0
+    if not isinstance(value, dict) or _is_empty(value) or _is_empty(observation.output):
+        return None
+    return 1 if _user_from_arguments(value, sent_as_user) is not None else 2
+
+
+def _levels_below(trace: Trace) -> list[list[Observation]]:
+    """The steps below the root, one list for each level down, highest first."""
     children: dict[str, list[Observation]] = {}
     for observation in trace.observations:
         if observation.parent_observation_id is not None:
@@ -1126,8 +1280,9 @@ def _find_dialogue_observation(trace: Trace) -> Observation:
             )
     # The ids already reached, so a malformed tree in which two steps share an id cannot
     # make the search go round forever.
-    seen = {root.id}
-    level = [root]
+    seen = {trace.root.id}
+    levels: list[list[Observation]] = []
+    level = [trace.root]
     while level:
         level = [
             child
@@ -1136,37 +1291,37 @@ def _find_dialogue_observation(trace: Trace) -> Observation:
             if child.id not in seen
         ]
         seen.update(child.id for child in level)
-        found = [
-            o
-            for o in level
-            if o.type in _CONTAINER_TYPES and _holds_user_message(o.input)
-        ]
-        if not found:
-            continue
-        # A missing start time counts as earliest, as in ``Trace.root``.
-        found.sort(
-            key=lambda o: (
-                o.start_time is not None,
-                o.start_time.timestamp() if o.start_time else 0.0,
-            )
-        )
-        if len(found) > 1:
-            logger.warning(
-                "[trace_processing] trace %s has %d steps that could hold the turn below "
-                "its empty root; reading the earliest, %s",
-                trace.id,
-                len(found),
-                found[0].name,
-            )
-        logger.info(
-            "[trace_processing] trace %s: the root %s records no input, so the turn is "
-            "read from %s",
+        if level:
+            levels.append(level)
+    return levels
+
+
+def _earliest_of(trace: Trace, found: list[Observation]) -> Observation:
+    """The earliest of the steps on one level that could hold the turn."""
+    # A missing start time counts as earliest, as in ``Trace.root``.
+    found = sorted(
+        found,
+        key=lambda o: (
+            o.start_time is not None,
+            o.start_time.timestamp() if o.start_time else 0.0,
+        ),
+    )
+    if len(found) > 1:
+        logger.warning(
+            "[trace_processing] trace %s has %d steps that could hold the turn below "
+            "its empty root; reading the earliest, %s",
             trace.id,
-            root.name,
+            len(found),
             found[0].name,
         )
-        return found[0]
-    return root
+    logger.info(
+        "[trace_processing] trace %s: the root %s records no input, so the turn is "
+        "read from %s",
+        trace.id,
+        trace.root.name,
+        found[0].name,
+    )
+    return found[0]
 
 
 # The types of step that can hold a whole turn. A model call holds the user's message, but
@@ -1300,11 +1455,38 @@ def _tool_call_parts(raw: object) -> tuple[ToolCallPart, ...]:
     return tuple(calls)
 
 
+# The roles of LangChain's message objects, which carry a ``type`` instead of a ``role``.
+# Langfuse's LangChain callback writes a chain step's messages this way, such as the
+# ``messages`` in a LangGraph state, though it converts a model call's messages to roles.
+# These are the four types it converts, under the same roles.
+#
+# A LangGraph step's output is the graph's final state, and its reply is the last ``ai``
+# message there. Without these roles METIS could not read that list, so it showed the
+# judge the whole state as JSON as the reply, with the system prompt and every earlier
+# message in it.
+_LANGCHAIN_ROLES = {
+    "human": "user",
+    "ai": "assistant",
+    "system": "system",
+    "tool": "tool",
+}
+
+
+def _role_of(raw: dict[str, Any]) -> str | None:
+    """A message's ``role``, or the role its LangChain ``type`` stands for."""
+    role = raw.get("role")
+    if role is None and isinstance(raw.get("type"), str):
+        role = _LANGCHAIN_ROLES.get(raw["type"])
+    return role if isinstance(role, str) else None
+
+
 def _message(raw: object) -> Message | None:
-    """One message in either supported format, or ``None`` if it is neither."""
-    if not isinstance(raw, dict) or not isinstance(raw.get("role"), str):
+    """One message in a supported format, or ``None`` if it is in none of them."""
+    if not isinstance(raw, dict):
         return None
-    role = raw["role"]
+    role = _role_of(raw)
+    if role is None:
+        return None
     if "parts" in raw:
         parts = raw["parts"]
         if not isinstance(parts, list):
@@ -1338,11 +1520,13 @@ def _message(raw: object) -> Message | None:
         return Message(role=role, text="\n".join(texts), tool_calls=tuple(calls))
     if "content" in raw or "tool_calls" in raw:
         text = _content_text(raw.get("content"))
-        if text is None:
+        calls = _tool_call_parts(raw.get("tool_calls"))
+        # A model's tool call can arrive as content blocks with no text block, as Claude's
+        # do. The calls are what the message holds, so its text is empty, unlike a message
+        # of only images or files, which is unsupported.
+        if text is None and not calls:
             return None
-        return Message(
-            role=role, text=text, tool_calls=_tool_call_parts(raw.get("tool_calls"))
-        )
+        return Message(role=role, text=text or "", tool_calls=calls)
     return None
 
 
@@ -1472,7 +1656,7 @@ def _tool_choices(
     for observation in generations:
         for raw in _raw_messages(observation.input):
             call_id = raw.get("tool_call_id")
-            if raw.get("role") == "tool" and isinstance(call_id, str):
+            if _role_of(raw) == "tool" and isinstance(call_id, str):
                 results[call_id] = raw.get("content")
     recorded = Counter(o.name or "" for o in trace.observations if o.type == "TOOL")
     choices: list[tuple[tuple[bool, float], ToolChoice]] = []
