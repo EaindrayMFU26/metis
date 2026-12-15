@@ -233,6 +233,10 @@ async def judge(
 
 
 def _file_part(file: FileInput) -> dict[str, str]:
+    # The Responses API takes documents as `input_file` but refuses an image there, so an
+    # image goes in its own `input_image` part.
+    if file.data_url.startswith("data:image/"):
+        return {"type": "input_image", "image_url": file.data_url}
     return {"type": "input_file", "filename": file.filename, "file_data": file.data_url}
 
 
