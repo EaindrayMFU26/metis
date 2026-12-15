@@ -388,3 +388,39 @@ def test_the_observation_scope_gives_the_judge_the_typed_observation() -> None:
     ((_, observation),) = selected.values()
     assert isinstance(observation, ToolObservation)
     assert observation.requested_by == "exec-2"
+
+
+def test_each_step_points_at_its_own_agent_run_when_names_repeat() -> None:
+    # The same sub-agent runs twice in one turn, so both runs share the name "Analyst".
+    # Only the id tells which run each model call and tool run belongs to.
+    turn = _turn(
+        _root(),
+        _obs("analyst-1", "AGENT", "Analyst", 1),
+        _generation("g1", 2, _call("c1", "search", {"q": "SIN"}), parent="analyst-1"),
+        _obs("run-1", "TOOL", "search", 3, parent="analyst-1"),
+        _obs("analyst-2", "AGENT", "Analyst", 4),
+        _generation("g2", 5, _call("c2", "search", {"q": "KUL"}), parent="analyst-2"),
+        _obs("run-2", "TOOL", "search", 6, parent="analyst-2"),
+    )
+
+    steps = {
+        id: (_typed(turn, id).agent, _typed(turn, id).agent_id)
+        for id in ("g1", "run-1", "g2", "run-2")
+    }
+    assert steps == {
+        "g1": ("Analyst", "analyst-1"),
+        "run-1": ("Analyst", "analyst-1"),
+        "g2": ("Analyst", "analyst-2"),
+        "run-2": ("Analyst", "analyst-2"),
+    }
+
+
+def test_a_step_with_no_agent_above_it_has_no_agent_id() -> None:
+    root = _obs("root", "SPAN", "turn", 0, parent=None, input="q", output="a")
+    turn = _turn(
+        root,
+        _generation("g", 1, _call("c1", "search", {})),
+        _obs("run", "TOOL", "search", 2),
+    )
+
+    assert (_typed(turn, "g").agent_id, _typed(turn, "run").agent_id) == (None, None)

@@ -178,7 +178,12 @@ class GenerationObservation(Observation):
 
     agent: str | None = None
     """Inferred by METIS: the name of the nearest enclosing ``AGENT`` observation, or
-    ``None`` if there is none."""
+    ``None`` if there is none. The app chooses the name, so it is the same for every run of
+    an agent, and two agents can share it."""
+    agent_id: str | None = None
+    """Inferred by METIS: the id of that same ``AGENT`` observation, which is one run of the
+    agent. Unlike ``agent``, it tells apart two runs that share a name, but each run of an
+    agent has a new id, and it means something only within one trace."""
     offered_tools: tuple[OfferedTool, ...] | None = None
     """Read from the ``tools`` list in the call's own ``input``, in OpenAI or Anthropic
     style. ``()`` when the list is empty. ``None`` when the input has no such list, which
@@ -213,7 +218,12 @@ class ToolObservation(Observation):
 
     agent: str | None = None
     """Inferred by METIS: the name of the nearest enclosing ``AGENT`` observation, or
-    ``None`` if there is none."""
+    ``None`` if there is none. The app chooses the name, so it is the same for every run of
+    an agent, and two agents can share it."""
+    agent_id: str | None = None
+    """Inferred by METIS: the id of that same ``AGENT`` observation, which is one run of the
+    agent. Unlike ``agent``, it tells apart two runs that share a name, but each run of an
+    agent has a new id, and it means something only within one trace."""
     requested_by: str | None = None
     """Inferred by METIS: the id of the ``GENERATION`` that led to this run, by the rules
     above. ``None`` under rule 4."""
@@ -1238,13 +1248,21 @@ def _reply_of(value: object, *, recorded: str | None = None) -> str | Problem:
 
 
 def _agent_of(observation: Observation, by_id: dict[str, Observation]) -> str | None:
+    agent = _agent_observation(observation, by_id)
+    return agent.name if agent is not None else None
+
+
+def _agent_observation(
+    observation: Observation, by_id: dict[str, Observation]
+) -> Observation | None:
+    """The nearest ``AGENT`` observation above ``observation``, or ``None``."""
     seen: set[str] = set()
     parent_id = observation.parent_observation_id
     while parent_id and parent_id in by_id and parent_id not in seen:
         seen.add(parent_id)
         parent = by_id[parent_id]
         if parent.type == "AGENT":
-            return parent.name
+            return parent
         parent_id = parent.parent_observation_id
     return None
 
@@ -1727,7 +1745,8 @@ def _generation_observation(
     by_id: dict[str, Observation],
     results: dict[str, Any],
 ) -> GenerationObservation:
-    agent = _agent_of(observation, by_id)
+    agent_run = _agent_observation(observation, by_id)
+    agent = agent_run.name if agent_run is not None else None
     output = observation.output
     messages = messages_of(output) if isinstance(output, (dict, list)) else ()
     calls = (
@@ -1738,6 +1757,7 @@ def _generation_observation(
     return GenerationObservation(
         **_row_fields(observation),
         agent=agent,
+        agent_id=agent_run.id if agent_run is not None else None,
         offered_tools=_offered_tools(observation, agent),
         chosen_tools=tuple(
             ChosenTool(
@@ -1793,9 +1813,11 @@ def _linked_runs(
         requested_by, chosen = _link(run, by_id, generations, by_call_id, matched)
         if chosen is not None:
             matched.add(id(chosen))
+        agent_run = _agent_observation(run, by_id)
         linked[run.id] = ToolObservation(
             **_row_fields(run),
-            agent=_agent_of(run, by_id),
+            agent=agent_run.name if agent_run is not None else None,
+            agent_id=agent_run.id if agent_run is not None else None,
             requested_by=requested_by,
             chosen_tool=chosen,
         )
