@@ -24,7 +24,8 @@ from datetime import UTC, datetime
 
 from metis.core.trace_processing import (
     Problem,
-    ToolChoice,
+    ToolObservation,
+    UnmatchedChoice,
     render_session,
     tool_call_count,
     turns,
@@ -264,7 +265,7 @@ def test_the_default_transcript_shows_no_result_for_a_choice() -> None:
 
 def test_a_tool_definition_is_not_read_as_a_result() -> None:
     (turn,) = turns((_skydesk_trace(),))
-    choices = [e for e in turn.events if isinstance(e, ToolChoice)]
+    choices = [e.chosen_tool for e in turn.events if isinstance(e, UnmatchedChoice)]
     assert [(c.name, c.result) for c in choices] == [
         ("find_booking", json.dumps(_BOOKING))
     ]
@@ -272,7 +273,7 @@ def test_a_tool_definition_is_not_read_as_a_result() -> None:
 
 def test_choices_are_not_counted_as_tool_calls() -> None:
     (turn,) = turns((_skydesk_trace(),))
-    assert turn.tool_calls == ()
+    assert not [o for o in turn.observations if isinstance(o, ToolObservation)]
     assert tool_call_count((_skydesk_trace(),)) == 0
 
 

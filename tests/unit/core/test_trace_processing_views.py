@@ -13,6 +13,7 @@ from metis.core import trace_processing
 from metis.core.trace_processing import (
     Problem,
     TargetError,
+    ToolObservation,
     turns,
 )
 from metis.core.traces import GradingInput, Observation, Trace
@@ -85,12 +86,11 @@ class TestTurns:
         (turn,) = turns(
             _session(Trace(id=t, session_id="s", observations=observations)).traces
         )
-        assert [(c.name, c.agent) for c in turn.tool_calls] == [
-            ("delegate", "Router"),
-            ("run", "Analyst"),
+        runs = [o for o in turn.observations if isinstance(o, ToolObservation)]
+        assert [(c.id, c.name, c.agent) for c in runs] == [
+            ("delegate", "delegate", "Router"),
+            ("run", "run", "Analyst"),
         ]
-        assert turn.tool_calls[1].turn_index == 0
-        assert turn.tool_calls[1].observation_id == "run"
 
     def test_a_tool_call_with_no_agent_above_it_has_none(self) -> None:
         t = "t1"
@@ -101,7 +101,8 @@ class TestTurns:
         (turn,) = turns(
             _session(Trace(id=t, session_id="s", observations=observations)).traces
         )
-        assert turn.tool_calls[0].agent is None
+        (run,) = [o for o in turn.observations if isinstance(o, ToolObservation)]
+        assert run.agent is None
 
     def test_a_crashed_turn_keeps_its_place(self) -> None:
         """No reply is evidence the target failed, not a reason to drop the turn."""

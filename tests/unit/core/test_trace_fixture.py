@@ -7,7 +7,7 @@ match.
 
 from __future__ import annotations
 
-from metis.core.trace_processing import turns
+from metis.core.trace_processing import ToolObservation, turns
 from tests.fixtures.traces import load_session
 
 
@@ -16,8 +16,9 @@ def test_fixture_matches_the_built_session() -> None:
     assert len(gi.traces) == 5
     assert sum(len(t.observations) for t in gi.traces) == 33
     session_turns = turns(gi.traces)
-    assert sum(len(turn.tool_calls) for turn in session_turns) == 7
-    last = session_turns[4].tool_calls[-1]
+    runs = [_runs(turn) for turn in session_turns]
+    assert sum(len(r) for r in runs) == 7
+    last = runs[4][-1]
     assert (last.name, last.agent) == ("build_report", "Report_Writer.arun")
 
 
@@ -45,7 +46,11 @@ def test_the_last_turn_still_holds_the_users_message() -> None:
 
 
 def test_a_python_syntax_tool_result_reaches_graders_as_text() -> None:
-    (call,) = turns(load_session().traces)[0].tool_calls
+    (call,) = _runs(turns(load_session().traces)[0])
     assert call.name == "delegate_to_agent"
-    assert isinstance(call.observation.output, str)
-    assert call.observation.output.startswith("{'_type'")
+    assert isinstance(call.output, str)
+    assert call.output.startswith("{'_type'")
+
+
+def _runs(turn) -> list[ToolObservation]:
+    return [o for o in turn.observations if isinstance(o, ToolObservation)]

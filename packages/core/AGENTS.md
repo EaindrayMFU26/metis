@@ -19,10 +19,11 @@ Private runtime models and API models stay in their owning packages. See the
 
 `trace_processing.py` is METIS's trace normaliser. Each framework records its steps in Langfuse
 in its own shape, and this module reads them into one model that names no framework: `Turn`,
-`ToolCall`, `ToolChoice`, `Message` and `OfferedTool`. Graders and `metis-insights` read
-traces only through it. It also defines `Problem`, for data METIS could not read, which is
-never the target's fault, and `TargetError`, for an error the target reported, which is
-evidence to grade.
+`GenerationObservation`, `ToolObservation`, `ChosenTool`, `Message` and `OfferedTool`. The
+typed observations are METIS's reading of a Langfuse row, not Langfuse objects. Graders and
+`metis-insights` read traces only through it. It also defines `Problem`, for data METIS could
+not read, which is never the target's fault, and `TargetError`, for an error the target
+reported, which is evidence to grade.
 
 **Why normalisation matters.** A grader can only be as right as the evidence it is shown.
 Each framework records the same conversation in its own shape. A reader that misses a shape

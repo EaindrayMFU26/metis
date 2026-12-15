@@ -19,6 +19,7 @@ from metis.library.taxonomy import (
     ReferenceType,
     Scope,
 )
+from metis.library.tool_activity import tool_runs
 
 if TYPE_CHECKING:
     from metis.core.traces import GradingInput
@@ -54,9 +55,9 @@ class DemoRequiredToolGrader(Grader[DemoRequiredToolArgs]):
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
         session = turns(input.traces)
-        calls = tuple(call for turn in session for call in turn.tool_calls)
+        calls = tuple((turn, run) for turn in session for run in tool_runs(turn))
         name = self.args.tool_name
-        matches = [call for call in calls if call.name == name]
+        matches = [(turn, run) for turn, run in calls if run.name == name]
         if not matches:
             result = GraderResult(
                 status="scored",
@@ -65,13 +66,13 @@ class DemoRequiredToolGrader(Grader[DemoRequiredToolArgs]):
                 scope="session",
             )
         else:
-            first = matches[0]
+            first_turn, first = matches[0]
             by = f" by {first.agent}" if first.agent else ""
             result = GraderResult(
                 status="scored",
                 score=1.0,
                 reason=f"{name} was called {len(matches)} time(s), first in recorded "
-                f"turn {first.turn_index + 1}{by}.",
+                f"turn {first_turn.index + 1}{by}.",
                 scope="session",
             )
         return GradingOutput(results=[result])

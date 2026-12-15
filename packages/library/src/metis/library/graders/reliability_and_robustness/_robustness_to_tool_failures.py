@@ -35,6 +35,7 @@ from metis.library.taxonomy import (
     ReferenceType,
     Scope,
 )
+from metis.library.tool_activity import has_tool_activity
 
 if TYPE_CHECKING:
     from metis.core.traces import GradingInput
@@ -153,7 +154,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not any(turn.tool_calls for turn in turns(input.traces)):
+        if not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no tool calls, so no tool response can fail."
             )
@@ -161,7 +162,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             selected = {
                 label: piece
                 for label, piece in selected.items()
-                if isinstance(piece, Problem) or piece[0].tool_calls
+                if isinstance(piece, Problem) or has_tool_activity(piece)
             }
             if not selected:
                 return GradingOutput.skipped(

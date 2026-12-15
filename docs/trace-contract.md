@@ -186,10 +186,11 @@ Notes under a table add detail that does not fit in a cell.
 | T10 | MUST | Every generation records `usageDetails` with the `input` and `output` token counts that the model's provider returned for the call. | `usage_of()` | When no observation records usage, the resource-use graders return `errored`. When only some do, `usage_of()` sums those, so the total is too low. That case is the worse one, because nothing flags it. | Yes, when only some record it, or when the counts were estimated |
 | T11 | MUST | Every generation records the `model` it called. | `usage_of()`, which groups usage by model, and Langfuse's cost inference (T12) | That call's usage is grouped under no model, and Langfuse cannot infer its cost, which breaks T12. | Yes, for the grouping |
 | T12 | MUST | Every generation that records usage also has a cost, which METIS reads from `totalCost`. The application sends it, or Langfuse infers it. | `usage_of()`, into `Usage.cost` | When any counted call has tokens but no cost, the session's cost is unknown rather than a partial sum, and the monetary-cost grader returns `errored`. When a model definition prices only some of the usage keys sent, Langfuse prices those alone, so the cost is too low. | Yes, for partial pricing |
-| T13 | MUST | Each tool call is a `tool` observation. Its `input` is the call's arguments as a JSON object, and its `output` is the result. | `turns()`, into `Turn.tool_calls`; `tool_arguments()`; `tool_result()`; `tool_call_count()`; and `execution_step_count()` | The tool call is not counted. Graders that check the tools that ran, such as robustness to tool failures, skip the session as though the target made none. Whether the judge sees the call depends on what else the trace records, as the note below explains. Arguments that are not a JSON object are shown as `[unreadable: …]`. | Yes, for a tool call recorded as a span |
-| T14 | SHOULD | A tool call nests under the `agent` or `span` observation that ran it, as a sibling of the generation that asked for it, and a generation nests under the agent that made it. | `turns()`, which names each step after its nearest enclosing `agent` observation | The transcript does not say which agent made a call. | |
+| T13 | MUST | Each tool call is a `tool` observation. Its `input` is the call's arguments as a JSON object, and its `output` is the result. | `turns()`, into a `ToolObservation` in `Turn.observations`; `tool_arguments()`; `tool_result()`; `tool_call_count()`; and `execution_step_count()` | The tool call is not counted. When no generation records the model choosing a tool either, graders that need tool activity, such as robustness to tool failures, skip the session as though the target made none. Whether the judge sees the call depends on what else the trace records, as the note below explains. Arguments that are not a JSON object are shown as `[unreadable: …]`. | Yes, for a tool call recorded as a span |
+| T14 | SHOULD | A tool call nests under the `agent` or `span` observation that ran it, as a sibling of the generation that asked for it, and a generation nests under the agent that made it. | `turns()`, which names each step after its nearest enclosing `agent` observation, and links each tool call to the generation that asked for it | The transcript does not say which agent made a call, and a tool call can be linked to the wrong generation, as the note below explains. | |
+| T24 | SHOULD | A tool call records the id of the model's call that it carries out, as the `gen_ai.tool.call.id` attribute. An application traced with the Langfuse SDK passes it in the observation's `metadata`, because the SDK drops attributes set directly on its spans. | `turns()`, which links the tool call to the generation whose `tool_calls` hold that id | METIS links the tool call by its name and position instead, which can pick the wrong choice, as the note under T14 explains. | Yes |
 | T15 | SHOULD | Each sub-agent run is an `agent` observation nested under its caller, with the task it was given as `input` and what it returned as `output`. | `turns()`, which shows the run as `Handoff to …` and `… returned` lines; and `execution_step_count()` | The judge sees the sub-agent's steps but not the handoff, and the step count leaves out the run itself, though it still counts the steps inside it. | |
-| T16 | SHOULD | A generation records the tools the model was offered, as a `tools` list in its `input`, in OpenAI or Anthropic request format. | `tools_offered()`, which some judges are given as the list of available tools | Those judges know only the tools that were called. | |
+| T16 | SHOULD | A generation records the tools the model was offered, as a `tools` list in its `input`, in OpenAI or Anthropic request format. | `turns()`, into each `GenerationObservation`'s `offered_tools`; and the deprecated `tools_offered()`, which merges those lists per agent and which some judges are given as the list of available tools | Those judges know only the tools that were called. | |
 | T17 | SHOULD | A step that failed is recorded with `level` set to `ERROR`, or `WARNING` for a problem the step recovered from, and with the error text as `statusMessage`. A step that did not fail SHOULD NOT have the level `ERROR`. | `turns()`, into `Turn.target_errors` and the transcript's `[error on …]` lines | The judge does not see the failure. METIS treats a recorded error as evidence about the target, so a false one counts against it. | |
 | T22 | MUST | Every observation records when it started and when it ended. The Langfuse SDK records the end time when a step ends, for example when its `with` block exits. | `session_elapsed_seconds()`, which measures from the earliest start time to the latest end time | A step with no end time is left out of the measurement, so when the last step never ended, the elapsed time is too short. | No, a console warning names each step that never ended |
 
@@ -238,6 +239,29 @@ Notes under a table add detail that does not fit in a cell.
     result back to the model in a later generation.
   - *Nothing else is recorded,* for example when the tool that ran is a
     `span`. The judge does not see the call at all.
+- *T14:* Langfuse records no link from a tool call to the model's choice that
+  started it, so METIS works one out. It takes the tool calls oldest first and
+  uses the first of these rules that applies:
+  1. *The id.* The tool call records the call's id (T24), and a generation
+     chose a tool with that id.
+  2. *The name and the position.* METIS looks for generations that started
+     before the tool call, first beside it under its parent, then under each
+     ancestor in turn, and stops at the first that has any. Of those, it takes
+     the latest one that chose a tool with the call's name and has no tool
+     call linked to that choice yet. A tool call nested inside a generation
+     belongs to that generation.
+  3. *The position alone.* There are such generations, but none chose the
+     tool, as when the app ran a tool on its own. The tool call is linked to
+     the latest of them, with no choice.
+  4. *Nothing.* No generation started before the tool call above it, so it
+     is linked to none.
+
+  A choice that a tool call carried out is shown to the judge once, as a
+  `Tool …` line. A choice that no tool call carried out, such as one the app
+  rejected, is shown as a `Model … called …` line. Rule 2 can pick the wrong
+  choice when a model chose the same tool more than once without a tool call
+  for each, because nothing else tells those choices apart. The judge then
+  sees the arguments of the wrong attempt. T24 avoids this.
 
 ### 3.4 Recommendations
 

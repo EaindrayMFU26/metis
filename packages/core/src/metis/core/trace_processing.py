@@ -2,10 +2,11 @@
 render it for the judge.
 
 Each framework records its steps in Langfuse in its own shape. This module reads them into one
-model that names no framework: a ``Turn`` for each recorded turn, holding its ``ToolCall`` and
-``ToolChoice`` events among others, a ``Message`` for each chat message, and an ``OfferedTool``
-for each tool the target had. Graders and ``metis-insights`` read only that model, so a new trace
-shape is taught here once and every grader can read it. "Why normalisation matters" in
+model that names no framework: a ``Turn`` for each recorded turn, holding its observations
+typed as ``GenerationObservation`` (a model call, with its ``OfferedTool`` menu and its
+``ChosenTool`` choices) and ``ToolObservation`` (a tool run), and a ``Message`` for each chat
+message. Graders and ``metis-insights`` read only that model, so a new trace shape is taught
+here once and every grader can read it. "Why normalisation matters" in
 ``packages/core/AGENTS.md`` says what goes wrong when a shape is read wrongly.
 
 A grader judges a session in pieces: each recorded turn, a run of recorded turns, the whole
@@ -21,9 +22,12 @@ What a grader needs                           Use
 ============================================  ===================================================
 **1. Read the session**
 The recorded turns: messages, calls, reply    ``turns(input.traces)``
+Each model call's menu, choices and runs      ``Turn.observations``, typed as
+                                              ``GenerationObservation`` and
+                                              ``ToolObservation``
 The files the target produced                 ``find_artifacts(input, name)``
 The files the user gave the target            ``find_fixtures(input)``
-The tools each agent had                      ``tools_offered(input.traces)``
+The tools each agent had (deprecated)         ``tools_offered(input.traces)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
 Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
@@ -75,7 +79,7 @@ into the same model:
   When no step qualifies, the root is still read. No trace is dropped, and each trace is still
   one recorded turn.
 - *A tool the model chose that no tool observation records.* It is read from the model call's
-  output as a ``ToolChoice``.
+  output as a ``ChosenTool``, and the transcript shows it as an ``UnmatchedChoice`` event.
 - *Chat messages in OpenAI or OpenTelemetry ``parts`` style, and tool calls in OpenAI or
   LangChain style.* Each message is read into a ``Message``, with its tool calls.
 
@@ -106,7 +110,6 @@ from __future__ import annotations
 import base64
 import json
 import re
-from collections import Counter
 from datetime import datetime  # noqa: TC003
 from pathlib import Path
 from types import MappingProxyType
@@ -118,7 +121,7 @@ from pydantic import BaseModel
 from metis.core.artifacts import media_type
 from metis.core.logging import get_logger
 
-# Pydantic field types (Turn.trace, ToolCall.observation), so runtime imports.
+# Pydantic field types and base class (Turn.raw, GenerationObservation), so runtime imports.
 from metis.core.traces import Observation, Trace  # noqa: TC001
 
 if TYPE_CHECKING:
@@ -156,23 +159,104 @@ class TargetError(BaseModel, frozen=True):
     observation_id: str
 
 
-class ToolCall(BaseModel, frozen=True):
-    """One ``TOOL`` observation, wherever it sits in its trace."""
+class OfferedTool(BaseModel, frozen=True):
+    """A tool a model was offered: one entry of a ``GENERATION`` input's ``tools`` list, or a
+    tool ``tools_offered()`` found in the session, whether or not the model chose it."""
 
-    turn_index: int
-    """The 0-based position of the recorded turn (the trace) that holds this call, so
-    ``turn_index + 1`` is the ``N`` of its ``turn:N`` label. It is never a simulated turn."""
-    observation: Observation
-    agent: str | None
-    """The name of the nearest enclosing ``AGENT`` observation, or ``None`` if there is none."""
+    name: str
+    description: str | None = None
+    parameters: dict[str, Any] | None = None
+    """The tool's JSON Schema for its arguments, when the trace recorded one."""
+    agent: str | None = None
+    """The name of the ``AGENT`` observation that had the tool, or ``None`` if the trace does
+    not say."""
 
-    @property
-    def name(self) -> str:
-        return self.observation.name or ""
 
-    @property
-    def observation_id(self) -> str:
-        return self.observation.id
+class ChosenTool(BaseModel, frozen=True):
+    """A tool a model picked: one of the ``tool_calls`` in a ``GENERATION``'s output.
+
+    In OpenAI's format this pick is a "tool call". In Langfuse and in METIS a tool call is
+    the app running the tool, which a ``ToolObservation`` records. A pick is not proof that
+    the tool ran: the app can reject it, and a handoff to a sub-agent never runs.
+    """
+
+    name: str
+    arguments: dict[str, Any] | str | None = None
+    """As the model wrote them: usually JSON text, ``None`` when they are neither a JSON
+    object nor text."""
+    id: str | None = None
+    """The call's id, which the message holding its result gives as ``tool_call_id``."""
+    result: Any = None
+    """The result the app passed back to the model: the ``content`` of the ``role: tool``
+    message with the call's id, from a ``GENERATION``'s input in the same trace. ``None``
+    when no such message was found."""
+
+
+class GenerationObservation(Observation):
+    """METIS's reading of one ``GENERATION`` observation, which is one model call.
+
+    This is not a Langfuse object. Langfuse has no such type, and the classes in its Python
+    SDK with similar names, such as ``LangfuseGeneration``, are shaped differently. The
+    fields of ``Observation`` are the row exactly as Langfuse returned it. The fields added
+    here are what METIS reads from the row's ``input`` and ``output``, or infers from the
+    rest of the trace, and each one says which.
+    """
+
+    agent: str | None = None
+    """Inferred by METIS: the name of the nearest enclosing ``AGENT`` observation, or
+    ``None`` if there is none. The app chooses the name, so it is the same for every run of
+    an agent, and two agents can share it."""
+    agent_id: str | None = None
+    """Inferred by METIS: the id of that same ``AGENT`` observation, which is one run of the
+    agent. Unlike ``agent``, it tells apart two runs that share a name, but each run of an
+    agent has a new id, and it means something only within one trace."""
+    offered_tools: tuple[OfferedTool, ...] | None = None
+    """Read from the ``tools`` list in the call's own ``input``, in OpenAI or Anthropic
+    style. ``()`` when the list is empty. ``None`` when the input has no such list, which
+    METIS reads as "no menu was recorded" rather than "no tools were offered"."""
+    chosen_tools: tuple[ChosenTool, ...] = ()
+    """Read from the ``tool_calls`` in the call's own ``output``, in the order the model
+    wrote them."""
+
+
+class ToolObservation(Observation):
+    """METIS's reading of one ``TOOL`` observation, which is the app running one tool.
+
+    This is not a Langfuse object; see ``GenerationObservation``. Langfuse records no link
+    from a run to the model call that asked for it, so METIS infers one. It takes the runs
+    oldest first and uses the first of these rules that applies:
+
+    1. *Id.* The run records the call's id in its metadata, as the ``gen_ai.tool.call.id``
+       attribute, and a choice has that id.
+    2. *Name and position.* Of the generations that started before the run under its
+       nearest ancestor that has any, the latest one that holds an unmatched choice with the
+       run's name. The search starts at the run's parent and goes up one ancestor at a
+       time, because frameworks such as Pydantic AI put parallel runs under a span of their
+       own beside the model call.
+    3. *Position.* There are such generations but none holds a matching choice, such as a
+       tool the app ran on its own. The run is linked to the latest of them, with no choice.
+    4. *None.* No ancestor of the run has a generation under it that started earlier.
+
+    A run nested inside a generation is that generation's run. Rule 2 checks the name
+    before rule 3 links by position, so an unrelated model call in between, such as a
+    guardrail check, cannot take the run.
+    """
+
+    agent: str | None = None
+    """Inferred by METIS: the name of the nearest enclosing ``AGENT`` observation, or
+    ``None`` if there is none. The app chooses the name, so it is the same for every run of
+    an agent, and two agents can share it."""
+    agent_id: str | None = None
+    """Inferred by METIS: the id of that same ``AGENT`` observation, which is one run of the
+    agent. Unlike ``agent``, it tells apart two runs that share a name, but each run of an
+    agent has a new id, and it means something only within one trace."""
+    requested_by: str | None = None
+    """Inferred by METIS: the id of the ``GENERATION`` that led to this run, by the rules
+    above. ``None`` under rule 4."""
+    chosen_tool: ChosenTool | None = None
+    """Inferred by METIS: the choice this run carried out, by rule 1 or 2. It is the same
+    object as the one in that generation's ``chosen_tools``, so a choice ran when some run's
+    ``chosen_tool`` is that choice. ``None`` when no choice matched."""
 
 
 class Turn(BaseModel, frozen=True):
@@ -186,9 +270,15 @@ class Turn(BaseModel, frozen=True):
 
     index: int
     """The 0-based position of the trace in the session; ``index + 1`` is the ``N`` of ``turn:N``."""
-    trace: Trace
+    raw: Trace
+    """The trace as it was fetched, with every observation a plain ``Observation``. Only the
+    code that builds ``observations`` reads it."""
+    observations: tuple[Observation, ...]
+    """The same observations in the same order, with each ``GENERATION`` a
+    ``GenerationObservation`` and each ``TOOL`` a ``ToolObservation``. A turn's tool runs
+    are its ``ToolObservation``s. Everything after ``turns()`` reads these."""
     dialogue_observation: Observation
-    """The observation that holds the turn's user message and reply. It is ``trace.root``,
+    """The observation that holds the turn's user message and reply. It is ``raw.root``,
     unless the root's input is empty. This happens when a traced web framework, such as
     FastAPI, records the request as a step above the application's own (the "dialogue
     observation" in ``docs/trace-contract.md``). Then it is a span, agent or chain on the
@@ -204,19 +294,18 @@ class Turn(BaseModel, frozen=True):
     reply: str | Problem
     """``dialogue_observation.output`` as assistant text, or as JSON text when it is a JSON
     object or array that is not a chat message."""
-    tool_calls: tuple[ToolCall, ...]
-    """Every ``TOOL`` observation in the trace, at any depth, oldest first."""
     target_errors: tuple[TargetError, ...]
     events: tuple[Event, ...] = ()
     """Everything between the user's message and the reply, in time order: system prompts,
-    model output, tools a model chose, sub-agent handoffs, tool calls and errors.
+    model output, tools a model chose that no run carried out, sub-agent handoffs, tool runs
+    and errors.
 
     Every step in the trace is read except ``dialogue_observation``, whose input and output
     are already ``user`` and ``reply``. Model output that repeats the reply is left out too."""
 
     @property
     def trace_id(self) -> str:
-        return self.trace.id
+        return self.raw.id
 
 
 class ToolCallPart(BaseModel, frozen=True):
@@ -259,22 +348,15 @@ class Handoff(BaseModel, frozen=True):
     payload: Any
 
 
-class ToolChoice(BaseModel, frozen=True):
-    """A tool the model chose, in a ``GENERATION``'s output, when no ``TOOL`` observation
-    records the tool running.
+class UnmatchedChoice(BaseModel, frozen=True):
+    """A tool a model chose that no ``ToolObservation`` in the trace carried out, as one
+    transcript event at the start of the model call that chose it.
 
-    The model chooses a tool, then the app runs it, which a ``ToolCall`` records. A choice is
-    not proof that the tool ran: a handoff to a sub-agent never runs, so it has no result. It
-    is not one of ``Turn.tool_calls``, so it is not counted as a tool call.
-    """
+    A choice that a run carried out is shown as that run instead, so a call that the trace
+    records both ways is shown once."""
 
     agent: str | None
-    name: str
-    arguments: dict[str, Any] | str | None
-    result: Any = None
-    """The result the app passed back to the model: the ``content`` of the ``role: tool``
-    message with the call's id, from a later ``GENERATION``'s input in the same trace.
-    ``None`` when no such message was found."""
+    chosen_tool: ChosenTool
 
 
 class ObservationError(BaseModel, frozen=True):
@@ -288,20 +370,15 @@ class ObservationError(BaseModel, frozen=True):
     agent: str | None
 
 
-Event = SystemPrompt | ModelOutput | ToolChoice | Handoff | ToolCall | ObservationError
+Event = (
+    SystemPrompt
+    | ModelOutput
+    | UnmatchedChoice
+    | Handoff
+    | ToolObservation
+    | ObservationError
+)
 """One thing the trace records in a turn, in time order."""
-
-
-class OfferedTool(BaseModel, frozen=True):
-    """A tool the target had in the session, whether or not it called it."""
-
-    name: str
-    description: str | None = None
-    parameters: dict[str, Any] | None = None
-    """The tool's JSON Schema for its arguments, when the trace recorded one."""
-    agent: str | None = None
-    """The name of the ``AGENT`` observation that had the tool, or ``None`` if the trace does
-    not say."""
 
 
 # ---------------------------------------------------------------------------
@@ -356,15 +433,21 @@ def tools_offered(traces: Sequence[Trace]) -> tuple[OfferedTool, ...]:
     """Every tool the target had in the session, one per agent and name, in the order first
     seen. ``()`` when the traces record no tool list.
 
-    Three sources are read, and for each field the first source that holds it wins:
+    Deprecated: new code should read ``GenerationObservation.offered_tools`` instead. This
+    list merges every model call's menu across the session, so a choice can be judged
+    against a tool that was offered on a different call. It is kept only for the judges
+    that build their list of available tools from it, and #398 removes it once they read
+    each call's own menu. It warns at no call, because its one caller runs on every judged
+    session.
+
+    Two sources are read, and for each field the first source that holds it wins:
 
     1. A ``GENERATION`` input's ``tools`` list, in OpenAI style
        (``{"type": "function", "function": {"name", "description", "parameters"}}``) or
-       Anthropic style (``{"name", "description", "input_schema"}``). The agent is the
-       nearest enclosing ``AGENT``.
-    2. An ``AGENT`` observation's ``attributes.agno.tools`` metadata, a list of names. The
-       agent is that observation.
-    3. A ``TOOL`` observation's ``attributes.tool.name`` and ``attributes.tool.description``
+       Anthropic style (``{"name", "description", "input_schema"}``). This is the same list
+       as ``GenerationObservation.offered_tools``, merged across the session. The agent is
+       the nearest enclosing ``AGENT``.
+    2. A ``TOOL`` observation's ``attributes.tool.name`` and ``attributes.tool.description``
        metadata, or the observation's name when the metadata has no name. The agent is the
        nearest enclosing ``AGENT``. Only a tool that was called appears here.
 
@@ -421,7 +504,7 @@ def usage_of(turns: tuple[Turn, ...]) -> Usage | Problem:
     parent span as well as onto each model call. A ``missing`` problem when no observation
     records usage, since unknown usage is not zero usage.
     """
-    calls = [call for turn in turns for call in _counted_calls(turn.trace)]
+    calls = [call for turn in turns for call in _counted_calls(turn.raw)]
     if not calls:
         return Problem(kind="missing", detail="no observation records token usage")
     by_model: dict[str | None, list[_Call]] = {}
@@ -692,7 +775,8 @@ def select_by_observation(
     ``GENERATION`` or ``TOOL`` in any case, or with that name. An ``EVALUATOR`` observation
     is never selected, because it records a score about the target, not the target's work.
     The value pairs the observation with its turn, so the render can say which turn it is
-    from. A session with no turns, or with no observation that matches, is a ``Problem``.
+    from. The observation is the typed one from ``Turn.observations``, so a model call is a
+    ``GenerationObservation`` and a tool run a ``ToolObservation``. A session with no turns, or with no observation that matches, is a ``Problem``.
 
     Two observations in one trace that share an id share a label, so only the later one is
     judged, and a warning names the id. Langfuse gives every observation its own id, so
@@ -703,7 +787,7 @@ def select_by_observation(
     wanted_type = type.upper() if type is not None else None
     selected: dict[str, tuple[Turn, Observation]] = {}
     for turn in turns:
-        ordered = sorted(turn.trace.observations, key=lambda o: _when(o.start_time))
+        ordered = sorted(turn.observations, key=lambda o: _when(o.start_time))
         for observation in ordered:
             if observation.type in _NON_TARGET_TYPES:
                 continue
@@ -719,7 +803,7 @@ def select_by_observation(
                 logger.warning(
                     "[trace_processing] trace %s has two observations with the id %s; "
                     "judging only the later one",
-                    turn.trace.id,
+                    turn.raw.id,
                     observation.id,
                 )
             selected[label] = (turn, observation)
@@ -760,10 +844,9 @@ def render_session(
       A structured output that is not chat messages, such as a JSON action, is shown as the
       application recorded it. Output that repeats the reply or a sub-agent's answer is left
       out.
-    - ``Model (agent) called name: arguments`` for a tool the model chose in its output, when
-      no ``TOOL`` observation records the tool running. A choice is matched to a ``TOOL``
-      observation by name, so a call the trace records both ways is shown once, as a tool
-      call line.
+    - ``Model (agent) called name: arguments`` for a tool the model chose in its output that
+      no ``TOOL`` observation carried out, by the rules in ``ToolObservation``. A choice that
+      a run carried out is shown once, as that run's tool call line.
     - ``Handoff to agent (from caller):`` and ``agent returned (to caller):`` for a sub-agent.
     - ``[error on TYPE name (agent): message]`` or ``[warning on …]`` for an error Langfuse
       recorded on an observation that is not a tool call.
@@ -784,31 +867,33 @@ def render_session(
     blocks: list[str] = []
     for turn in turns:
         lines = [f"## Turn {turn.index + 1}", f"User: {_shown(turn.user)}"]
-        for call in turn.events:
-            if isinstance(call, ToolChoice):
+        for event in turn.events:
+            if isinstance(event, UnmatchedChoice):
+                choice = event.chosen_tool
                 arguments = _shown_payload(
                     Problem(
                         kind="unsupported",
                         detail="the arguments are neither a JSON object nor text",
                     )
-                    if call.arguments is None
-                    else call.arguments,
+                    if choice.arguments is None
+                    else choice.arguments,
                     max_chars,
                 )
-                lines.append(f"Model{_by(call.agent)} called {call.name}: {arguments}")
-                if tool_results and call.result is not None:
-                    result = _shown_payload(call.result, max_chars)
+                lines.append(
+                    f"Model{_by(event.agent)} called {choice.name}: {arguments}"
+                )
+                if tool_results and choice.result is not None:
+                    result = _shown_payload(choice.result, max_chars)
                     lines.append(f"Tool result: {result}")
                 continue
-            if not isinstance(call, ToolCall):
-                lines.extend(_event_lines(call, shown_prompts, max_chars))
+            if not isinstance(event, ToolObservation):
+                lines.extend(_event_lines(event, shown_prompts, max_chars))
                 continue
-            agent = f" ({call.agent})" if call.agent else ""
-            arguments = _shown_payload(tool_arguments(call.observation), max_chars)
-            lines.append(f"Tool {call.name}{agent}: {arguments}")
+            arguments = _shown_payload(tool_arguments(event), max_chars)
+            lines.append(f"Tool {event.name or ''}{_by(event.agent)}: {arguments}")
             if tool_results:
-                result = _shown_payload(tool_result(call.observation), max_chars)
-                lines.append(f"Tool result [{_call_status(call)}]: {result}")
+                result = _shown_payload(tool_result(event), max_chars)
+                lines.append(f"Tool result [{_run_status(event)}]: {result}")
         lines.append(f"Assistant: {_shown(turn.reply)}")
         if turn.dialogue_observation.output is None:
             lines.append("[target error: the target returned no reply]")
@@ -845,7 +930,7 @@ def render_observation(selected: tuple[Turn, Observation]) -> str:
     and ``[unreadable: …]`` when it holds a media reference, which METIS does not fetch.
     """
     turn, observation = selected
-    by_id = {o.id: o for o in turn.trace.observations}
+    by_id = {o.id: o for o in turn.observations}
     agent = _agent_of(observation, by_id)
     kind = observation.type or "Observation"
     heading = f"## Turn {turn.index + 1}: {kind} {observation.name or '(no name)'}"
@@ -1071,25 +1156,21 @@ def _sum_cost(calls: Sequence[_Call]) -> float | None:
 
 
 def _turn(index: int, trace: Trace) -> Turn:
-    by_id = {observation.id: observation for observation in trace.observations}
     sent_as_user = _user_messages_sent(trace)
     dialogue = _find_dialogue_observation(trace, sent_as_user)
     sent = _recorded_text(dialogue, "output")
+    observations = _typed_observations(trace)
     return Turn(
         index=index,
-        trace=trace,
+        raw=trace,
+        observations=observations,
         dialogue_observation=dialogue,
         user=_locate_value(_user_of(dialogue, sent_as_user), dialogue, "input"),
         reply=_locate_value(
             _reply_of(dialogue.output, recorded=sent), dialogue, "output"
         ),
-        tool_calls=tuple(
-            ToolCall(turn_index=index, observation=o, agent=_agent_of(o, by_id))
-            for o in trace.observations
-            if o.type == "TOOL"
-        ),
         target_errors=_target_errors(trace, dialogue),
-        events=_events(index, trace, by_id, dialogue),
+        events=_events(observations, dialogue),
     )
 
 
@@ -1200,13 +1281,21 @@ def _reply_of(value: object, *, recorded: str | None = None) -> str | Problem:
 
 
 def _agent_of(observation: Observation, by_id: dict[str, Observation]) -> str | None:
+    agent = _agent_observation(observation, by_id)
+    return agent.name if agent is not None else None
+
+
+def _agent_observation(
+    observation: Observation, by_id: dict[str, Observation]
+) -> Observation | None:
+    """The nearest ``AGENT`` observation above ``observation``, or ``None``."""
     seen: set[str] = set()
     parent_id = observation.parent_observation_id
     while parent_id and parent_id in by_id and parent_id not in seen:
         seen.add(parent_id)
         parent = by_id[parent_id]
         if parent.type == "AGENT":
-            return parent.name
+            return parent
         parent_id = parent.parent_observation_id
     return None
 
@@ -1551,45 +1640,52 @@ def _shown_payload(value: object, max_chars: int | None) -> str:
     return text[:max_chars] + " …[cut off]"
 
 
-def _call_status(call: ToolCall) -> str:
-    if call.observation.level not in _ERROR_LEVELS:
+def _run_status(run: Observation) -> str:
+    if run.level not in _ERROR_LEVELS:
         return "ok"
-    message = call.observation.status_message
-    error = _level_word(call.observation.level)
+    message = run.status_message
+    error = _level_word(run.level)
     return f"{error}: {message}" if message else error
 
 
 def _events(
-    index: int, trace: Trace, by_id: dict[str, Observation], dialogue: Observation
+    observations: tuple[Observation, ...], dialogue: Observation
 ) -> tuple[Event, ...]:
     """The turn's events in time order. A sub-agent's answer is placed at its end time.
 
     Every step except the dialogue observation is read. Below an empty root, the root is
     read too, so an error a web framework recorded on the request reaches the judge.
     """
+    by_id = {observation.id: observation for observation in observations}
     repeated = {_plain(dialogue.output)} | {
-        _plain(o.output) for o in trace.observations if o.type == "AGENT"
+        _plain(o.output) for o in observations if o.type == "AGENT"
+    }
+    carried_out = {
+        id(o.chosen_tool)
+        for o in observations
+        if isinstance(o, ToolObservation) and o.chosen_tool is not None
     }
     timed: list[tuple[tuple[bool, float], Event]] = []
-    for observation in trace.observations:
+    unmatched: list[tuple[tuple[bool, float], Event]] = []
+    for observation in observations:
         if observation.id == dialogue.id:
             continue
         agent = _agent_of(observation, by_id)
         start = _when(observation.start_time)
-        if observation.type == "TOOL":
-            timed.append(
-                (
-                    start,
-                    ToolCall(turn_index=index, observation=observation, agent=agent),
-                )
-            )
+        if isinstance(observation, ToolObservation):
+            timed.append((start, observation))
             continue
-        if observation.type == "GENERATION":
+        if isinstance(observation, GenerationObservation):
             for prompt in _system_prompts(observation.input):
                 timed.append((start, SystemPrompt(agent=agent, text=prompt)))
             for text in _model_texts(observation):
                 if _plain(text) not in repeated:
                     timed.append((start, ModelOutput(agent=agent, text=text)))
+            unmatched.extend(
+                (start, UnmatchedChoice(agent=agent, chosen_tool=choice))
+                for choice in observation.chosen_tools
+                if id(choice) not in carried_out
+            )
         elif observation.type == "AGENT" and agent is not None:
             name = observation.name or "agent"
             timed.append(
@@ -1629,56 +1725,199 @@ def _events(
                     ),
                 )
             )
-    # Added after the other events, so the sort keeps a choice after the text that its
-    # model call wrote.
-    timed.extend(_tool_choices(trace, by_id))
+    # Added after the other events, so the stable sort keeps a choice after the text that
+    # its model call wrote.
+    timed.extend(unmatched)
     timed.sort(key=lambda entry: entry[0])
     return tuple(event for _, event in timed)
 
 
-def _tool_choices(
-    trace: Trace, by_id: dict[str, Observation]
-) -> list[tuple[tuple[bool, float], ToolChoice]]:
-    """The tools the trace's model calls chose that no ``TOOL`` observation records running,
-    each at the start time of the model call that chose it.
+# The metadata keys a run's call id is read from. The first is where Langfuse puts the
+# ``gen_ai.tool.call.id`` attribute of a span from another instrumentation, such as Pydantic
+# AI's. The second is where it puts the same key when an app passes it in the ``metadata``
+# of Langfuse's own SDK, which drops attributes set directly on its spans.
+_CALL_ID_KEYS = ("attributes.gen_ai.tool.call.id", "gen_ai.tool.call.id")
 
-    A choice and a ``TOOL`` observation are the same call when they have the same name, so
-    for each name the earliest choices are dropped, one for each ``TOOL`` observation with
-    that name. Names are compared rather than arguments or ids, because a ``TOOL``
-    observation often records its arguments in another form, such as Python syntax, and
-    rarely records the call's id.
+
+def _typed_observations(trace: Trace) -> tuple[Observation, ...]:
+    """``trace``'s observations in their order, with each ``GENERATION`` read as a
+    ``GenerationObservation`` and each ``TOOL`` linked as a ``ToolObservation``.
+
+    This is the only reader of a trace's raw observations after the dialogue observation is
+    found. The linking rules are in ``ToolObservation``'s docstring.
     """
-    generations = sorted(
-        (o for o in trace.observations if o.type == "GENERATION"),
-        key=lambda o: _when(o.start_time),
+    by_id = {observation.id: observation for observation in trace.observations}
+    results = _tool_results(trace.observations)
+    generations = {
+        o.id: _generation_observation(o, by_id, results)
+        for o in trace.observations
+        if o.type == "GENERATION"
+    }
+    runs = _linked_runs(trace.observations, by_id, generations)
+    return tuple(
+        generations.get(o.id) or runs.get(o.id) or o for o in trace.observations
     )
+
+
+def _tool_results(observations: Sequence[Observation]) -> dict[str, Any]:
+    """The ``content`` of each ``role: tool`` message in a generation's input, by its
+    ``tool_call_id``."""
     results: dict[str, Any] = {}
-    for observation in generations:
+    for observation in sorted(observations, key=lambda o: _when(o.start_time)):
+        if observation.type != "GENERATION":
+            continue
         for raw in _raw_messages(observation.input):
             call_id = raw.get("tool_call_id")
             if _role_of(raw) == "tool" and isinstance(call_id, str):
                 results[call_id] = raw.get("content")
-    recorded = Counter(o.name or "" for o in trace.observations if o.type == "TOOL")
-    choices: list[tuple[tuple[bool, float], ToolChoice]] = []
-    for observation in generations:
-        output = observation.output
-        messages = messages_of(output) if isinstance(output, (dict, list)) else ()
-        if isinstance(messages, Problem):
-            continue
-        for call in (
-            c for m in messages if m.role == "assistant" for c in m.tool_calls
-        ):
-            if recorded[call.name] > 0:
-                recorded[call.name] -= 1
-                continue
-            choice = ToolChoice(
-                agent=_agent_of(observation, by_id),
+    return results
+
+
+def _generation_observation(
+    observation: Observation,
+    by_id: dict[str, Observation],
+    results: dict[str, Any],
+) -> GenerationObservation:
+    agent_run = _agent_observation(observation, by_id)
+    agent = agent_run.name if agent_run is not None else None
+    output = observation.output
+    messages = messages_of(output) if isinstance(output, (dict, list)) else ()
+    calls = (
+        ()
+        if isinstance(messages, Problem)
+        else (c for m in messages if m.role == "assistant" for c in m.tool_calls)
+    )
+    return GenerationObservation(
+        **_row_fields(observation),
+        agent=agent,
+        agent_id=agent_run.id if agent_run is not None else None,
+        offered_tools=_offered_tools(observation, agent),
+        chosen_tools=tuple(
+            ChosenTool(
                 name=call.name,
                 arguments=call.arguments,
+                id=call.id,
                 result=results.get(call.id) if call.id else None,
             )
-            choices.append((_when(observation.start_time), choice))
-    return choices
+            for call in calls
+        ),
+    )
+
+
+def _row_fields(observation: Observation) -> dict[str, Any]:
+    """Every field of the plain observation, including ``raw``, which ``model_dump``
+    leaves out, so a typed copy still shows each payload exactly as the app sent it."""
+    return {name: getattr(observation, name) for name in Observation.model_fields}
+
+
+def _offered_tools(
+    observation: Observation, agent: str | None
+) -> tuple[OfferedTool, ...] | None:
+    """The ``tools`` list in a generation's input; ``None`` when it has none."""
+    entries = (
+        observation.input.get("tools") if isinstance(observation.input, dict) else None
+    )
+    if not isinstance(entries, list):
+        return None
+    return tuple(
+        tool for entry in entries if (tool := _declared_tool(entry, agent)) is not None
+    )
+
+
+def _linked_runs(
+    observations: Sequence[Observation],
+    by_id: dict[str, Observation],
+    generations: dict[str, GenerationObservation],
+) -> dict[str, ToolObservation]:
+    """Each ``TOOL`` observation linked by the rules in ``ToolObservation``, by its id."""
+    by_call_id = {
+        choice.id: (generation, choice)
+        for generation in generations.values()
+        for choice in generation.chosen_tools
+        if choice.id
+    }
+    # The choices already carried out, by identity, so two identical choices are distinct.
+    matched: set[int] = set()
+    linked: dict[str, ToolObservation] = {}
+    runs = sorted(
+        (o for o in observations if o.type == "TOOL"), key=lambda o: _when(o.start_time)
+    )
+    for run in runs:
+        requested_by, chosen = _link(run, by_id, generations, by_call_id, matched)
+        if chosen is not None:
+            matched.add(id(chosen))
+        agent_run = _agent_observation(run, by_id)
+        linked[run.id] = ToolObservation(
+            **_row_fields(run),
+            agent=agent_run.name if agent_run is not None else None,
+            agent_id=agent_run.id if agent_run is not None else None,
+            requested_by=requested_by,
+            chosen_tool=chosen,
+        )
+    return linked
+
+
+def _link(
+    run: Observation,
+    by_id: dict[str, Observation],
+    generations: dict[str, GenerationObservation],
+    by_call_id: dict[str, tuple[GenerationObservation, ChosenTool]],
+    matched: set[int],
+) -> tuple[str | None, ChosenTool | None]:
+    """The generation that led to ``run`` and the choice it carried out."""
+    call_id = _call_id(run)
+    if call_id in by_call_id:
+        generation, choice = by_call_id[call_id]
+        if id(choice) not in matched:
+            return generation.id, choice
+    candidates = _nearest_earlier_generations(run, by_id, generations)
+    for generation in reversed(candidates):
+        for choice in generation.chosen_tools:
+            if choice.name == run.name and id(choice) not in matched:
+                return generation.id, choice
+    if candidates:
+        return candidates[-1].id, None
+    return None, None
+
+
+def _call_id(run: Observation) -> str | None:
+    metadata = run.metadata if isinstance(run.metadata, dict) else {}
+    found = (metadata.get(key) for key in _CALL_ID_KEYS)
+    return next((value for value in found if isinstance(value, str) and value), None)
+
+
+def _nearest_earlier_generations(
+    run: Observation,
+    by_id: dict[str, Observation],
+    generations: dict[str, GenerationObservation],
+) -> list[GenerationObservation]:
+    """The generations that started no later than ``run`` under its nearest ancestor that
+    has any, oldest first. A run nested inside a generation gives only that generation."""
+    lineage = {g.id: _ancestors(g, by_id) for g in generations.values()}
+    started = _when(run.start_time)
+    for ancestor in _ancestors(run, by_id):
+        if ancestor in generations:
+            return [generations[ancestor]]
+        found = [
+            g
+            for g in generations.values()
+            if ancestor in lineage[g.id]
+            and run.id not in lineage[g.id]
+            and _when(g.start_time) <= started
+        ]
+        if found:
+            return sorted(found, key=lambda g: _when(g.start_time))
+    return []
+
+
+def _ancestors(observation: Observation, by_id: dict[str, Observation]) -> list[str]:
+    """The ids of ``observation``'s ancestors, its parent first."""
+    found: list[str] = []
+    parent_id = observation.parent_observation_id
+    while parent_id and parent_id in by_id and parent_id not in found:
+        found.append(parent_id)
+        parent_id = by_id[parent_id].parent_observation_id
+    return found
 
 
 def _raw_messages(value: object) -> list[dict[str, Any]]:
@@ -1728,21 +1967,9 @@ def _tools_recorded(
 ) -> list[tuple[int, OfferedTool]]:
     """The tools ``observation`` records, each with the rank of its source."""
     metadata = observation.metadata if isinstance(observation.metadata, dict) else {}
-    if observation.type == "GENERATION" and isinstance(observation.input, dict):
-        agent = _agent_of(observation, by_id)
-        entries = observation.input.get("tools")
-        return [
-            (0, tool)
-            for entry in (entries if isinstance(entries, list) else [])
-            if (tool := _declared_tool(entry, agent)) is not None
-        ]
-    if observation.type == "AGENT":
-        names = metadata.get("attributes.agno.tools")
-        return [
-            (1, OfferedTool(name=name, agent=observation.name))
-            for name in (names if isinstance(names, list) else [])
-            if isinstance(name, str) and name
-        ]
+    if observation.type == "GENERATION":
+        offered = _offered_tools(observation, _agent_of(observation, by_id))
+        return [(0, tool) for tool in offered or ()]
     if observation.type == "TOOL":
         name = metadata.get("attributes.tool.name") or observation.name
         description = metadata.get("attributes.tool.description")
@@ -1752,7 +1979,7 @@ def _tools_recorded(
                 description=description if isinstance(description, str) else None,
                 agent=_agent_of(observation, by_id),
             )
-            return [(2, tool)]
+            return [(1, tool)]
     return []
 
 

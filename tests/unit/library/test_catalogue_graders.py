@@ -207,6 +207,51 @@ def test_tool_arguments_need_recorded_tool_calls() -> None:
     assert requests == []
 
 
+def _choices_only() -> GradingInput:
+    """One turn whose only tool activity is a model's choice, with no ``TOOL`` observation
+    of the tool running, as the agentic-eval-toyapp coordinator records it."""
+    call = {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": "search", "arguments": "{}"},
+    }
+    observations = (
+        Observation(id="r1", trace_id="t1", input="find x", output="found x"),
+        Observation(
+            id="g1",
+            trace_id="t1",
+            type="GENERATION",
+            parent_observation_id="r1",
+            output={"role": "assistant", "content": None, "tool_calls": [call]},
+        ),
+    )
+    return GradingInput(
+        traces=(Trace(id="t1", session_id="s", observations=observations),)
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ToolArgumentCorrectnessGrader",
+        "ActionStatusTransparencyGrader",
+        "RobustnessToToolFailuresGrader",
+    ],
+)
+def test_a_session_with_tool_choices_but_no_runs_is_judged(name: str) -> None:
+    cls = getattr(catalog, name)
+    grader = cls(
+        cls.args_model.model_validate(
+            {"model": "judge", **REQUIRED.get(name, {}), "available_tools": ["search"]}
+            if name in TOOL_GRADERS
+            else {"model": "judge", **REQUIRED.get(name, {})}
+        )
+    )
+    [result], requests = _grade(grader, _choices_only(), VERDICT)
+    assert result.status == "scored", result.reason
+    assert len(requests) == 1
+
+
 def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
     [result], [request] = _grade(
         _grader(
