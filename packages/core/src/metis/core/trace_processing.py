@@ -18,7 +18,7 @@ Each model call's menu, choices and runs      ``Turn.observations``, typed as
                                               ``ToolObservation``
 The files the target produced                 ``find_artifacts(input, name)``
 The files the user gave the target            ``find_fixtures(input)``
-The tools each agent had                      ``tools_offered(input.traces)``
+The tools each agent had (deprecated)         ``tools_offered(input.traces)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
 Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
@@ -406,6 +406,13 @@ def find_fixtures(input: GradingInput) -> tuple[Artifact, ...]:
 def tools_offered(traces: Sequence[Trace]) -> tuple[OfferedTool, ...]:
     """Every tool the target had in the session, one per agent and name, in the order first
     seen. ``()`` when the traces record no tool list.
+
+    Deprecated: new code should read ``GenerationObservation.offered_tools`` instead. This
+    list merges every model call's menu across the session, so a choice can be judged
+    against a tool that was offered on a different call. It is kept only for the judges
+    that build their list of available tools from it, and #398 removes it once they read
+    each call's own menu. It warns at no call, because its one caller runs on every judged
+    session.
 
     Two sources are read, and for each field the first source that holds it wins:
 
