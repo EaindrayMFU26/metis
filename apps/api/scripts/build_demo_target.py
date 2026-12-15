@@ -3,8 +3,8 @@
 Run it again after a new run of the example, or after the example changes:
 
     uv run python apps/api/scripts/build_demo_target.py \
-        --example packages/engine/examples/http-agentic_eval_toyapp-workshop-lite/specification \
-        --experiment evaluations/experiments/toyapp-workshop-lite-<timestamp>
+        --example packages/engine/examples/http-northstar_hr_assistant-lite \
+        --experiment evaluations/experiments/northstar-hr-assistant-lite-<timestamp>
 
 The Experiment needs its report, so run `metis insights report` on it first. The script keeps
 only the files that the web app reads. It keeps the saved traces of each session, and the
