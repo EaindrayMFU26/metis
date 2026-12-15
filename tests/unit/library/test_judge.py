@@ -196,6 +196,29 @@ def test_sends_a_rendered_file_as_an_input_file(tmp_path: Path) -> None:
     assert attached["file_data"].startswith("data:application/pdf;base64,")
 
 
+def test_sends_a_rendered_image_as_an_input_image(tmp_path: Path) -> None:
+    receipt = tmp_path / "receipt.png"
+    receipt.write_bytes(b"\x89PNG\r\n\x1a\n body")
+    _, [request] = _judge(_reply(1), evidence=render_artifact(receipt))
+    [attached] = request["input"][1]["content"]
+    assert attached["type"] == "input_image"
+    assert attached["image_url"].startswith("data:image/png;base64,")
+    assert "file_data" not in attached
+
+
+def test_sends_an_image_context_file_as_an_input_image(tmp_path: Path) -> None:
+    receipt = tmp_path / "receipt.png"
+    receipt.write_bytes(b"\x89PNG\r\n\x1a\n body")
+    _, [request] = _judge(
+        _reply(1),
+        evidence="The receipt shows a total of $42.",
+        context={"context_files": [render_artifact(receipt)]},
+    )
+    parts = request["input"][1]["content"]
+    assert [part["type"] for part in parts] == ["input_text", "input_image"]
+    assert parts[1]["image_url"].startswith("data:image/png;base64,")
+
+
 def test_sends_context_text_before_the_evidence_and_context_files_after(
     tmp_path: Path,
 ) -> None:
