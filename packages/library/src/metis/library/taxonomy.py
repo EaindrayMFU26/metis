@@ -321,7 +321,7 @@ class EvidenceWindow(StrEnum):
     judge reads when grading that unit. The two are independent dimensions.
     """
 
-    ISOLATED = "isolated"
+    SINGLE = "single"
     """Only the unit being graded."""
     CUMULATIVE = "cumulative"
     """Everything up to and including the current unit."""

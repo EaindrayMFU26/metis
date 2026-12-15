@@ -240,7 +240,7 @@ def _taxonomy(**overrides: object) -> GraderTaxonomy:
         "evidence_windows": (
             EvidenceWindow.FULL,
             EvidenceWindow.CUMULATIVE,
-            EvidenceWindow.ISOLATED,
+            EvidenceWindow.SINGLE,
         ),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
@@ -288,11 +288,11 @@ class TestTaxonomyPicks:
             FontSizeGrader(FontSizeArgs(scope=Scope.SESSION))
 
     def test_evidence_window_pick_is_used(self) -> None:
-        grader = TwoScopeGrader(TwoScopeArgs(evidence_window=EvidenceWindow.ISOLATED))
-        assert grader.evidence_window == EvidenceWindow.ISOLATED
+        grader = TwoScopeGrader(TwoScopeArgs(evidence_window=EvidenceWindow.SINGLE))
+        assert grader.evidence_window == EvidenceWindow.SINGLE
 
     def test_evidence_window_the_grader_does_not_declare_is_rejected(self) -> None:
-        tax = _taxonomy(evidence_windows=(EvidenceWindow.ISOLATED,))
+        tax = _taxonomy(evidence_windows=(EvidenceWindow.SINGLE,))
 
         class _EWGrader(Grader[TwoScopeArgs]):
             args_model = TwoScopeArgs
