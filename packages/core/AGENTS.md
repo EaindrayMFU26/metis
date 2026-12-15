@@ -15,6 +15,50 @@ core models. Register new schemas in `scripts/generate_schema.py`. Run
 Private runtime models and API models stay in their owning packages. See the
 [schema guide](schemas/README.md).
 
+## Trace normalisation
+
+`trace_processing.py` is METIS's trace normaliser. Each framework records its steps in Langfuse
+in its own shape, and this module reads them into one model that names no framework: `Turn`,
+`GenerationObservation`, `ToolObservation`, `ChosenTool`, `Message` and `OfferedTool`. The
+typed observations are METIS's reading of a Langfuse row, not Langfuse objects. Graders and
+`metis-insights` read traces only through it. It also defines `Problem`, for data METIS could
+not read, which is never the target's fault, and `TargetError`, for an error the target
+reported, which is evidence to grade.
+
+**Why normalisation matters.** A grader can only be as right as the evidence it is shown.
+Each framework records the same conversation in its own shape. A reader that misses a shape
+does not stop the run. The judge is handed a turn with markers in place of what was said,
+and it still returns a pass or a fail, which looks like a verdict on the target.
+
+For example, an app behind FastAPI has a root observation that records no input. Read from
+the root alone, every user message and every reply is shown to the judge as
+`[unreadable: missing: no value]`, and every turn is marked as the target returning no
+reply. In one run, 923 of 923 turns across two apps had this shape. Criteria that need the
+user's words failed most of the sessions the apps had got right, and no grade was recorded
+as `errored`. Three things follow:
+
+- *One reader means one fix.* A shape taught here reaches every grader and the report at
+  once. A grader that read raw fields would need its own fix, and would drift from the rest.
+- *What cannot be read is reported, never guessed.* It becomes a `Problem`. When a select
+  function cannot read a piece, such as a turn's reply, the grade is `errored`. Inside a
+  turn, the judge sees an `[unreadable: …]` marker in place of the text, and the grade
+  still counts. So a marker is a last resort, and every shape that real targets use needs
+  teaching here.
+- *METIS targets any app.* Each new target can bring a new shape, so a second reader would
+  cost more with every target.
+
+Two rules keep it the only normaliser:
+
+- *Only this module reads raw payloads.* No other code reads an observation's `input`,
+  `output` or `metadata`. There are two exceptions. The Langfuse extractor in
+  `metis-engine` reads the raw rows to build the `Observation` objects, and
+  `SessionTraces` in `traces.py` saves those rows without reading them.
+- *A new trace shape is taught in two places together.* Change the reader in this module
+  and the "Supported payloads" table in `docs/trace-contract.md` in the same change.
+
+The module docstring lists what a grader can read, and its "Shapes it smooths over" part
+gives examples of framework shapes it reads into the same model.
+
 ## Package-Specific Notes
 
 - Dependencies: Pydantic v2, httpx, structlog, Rich, python-dotenv (plus stdlib). Zero workspace dependencies.
@@ -38,12 +82,6 @@ Private runtime models and API models stay in their owning packages. See the
 - `traces.py`: `Observation`, `Trace` and `GradingInput`, the read-only input of every grader
   run. Frozen, tuple collections. `Trace.root` is METIS's port of Langfuse's
   `isRootObservation = true` filter.
-- `trace_processing.py`: the shared trace processor. Views (`Turn`, and the typed observations
-  `GenerationObservation` and `ToolObservation`, which are METIS's reading of a Langfuse row,
-  not Langfuse objects), readers (the only code that reads `input`/`output`/`metadata`),
-  `Problem` (data METIS could not read, never a target failure) and `TargetError` (evidence
-  about the target). Graders and `metis-insights`
-  read traces through it; it names no application.
 - `grading.py`: `GraderResult`/`GradingOutput` (what a grader returns: a score, never a
   pass/fail) and `RecordedResult` (the outcome after the orchestrator applies the threshold).
 - `reporting.py`: `EvaluationResults` (`outputs/reports/results.json`), one `GraderRecord`
