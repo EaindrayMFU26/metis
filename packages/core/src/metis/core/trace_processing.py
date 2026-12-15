@@ -27,7 +27,6 @@ Each model call's menu, choices and runs      ``Turn.observations``, typed as
                                               ``ToolObservation``
 The files the target produced                 ``find_artifacts(input, name)``
 The files the user gave the target            ``find_fixtures(input)``
-The tools each agent had (deprecated)         ``tools_offered(input.traces)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
 Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
@@ -160,8 +159,8 @@ class TargetError(BaseModel, frozen=True):
 
 
 class OfferedTool(BaseModel, frozen=True):
-    """A tool a model was offered: one entry of a ``GENERATION`` input's ``tools`` list, or a
-    tool ``tools_offered()`` found in the session, whether or not the model chose it."""
+    """A tool a model was offered: one entry of a ``GENERATION`` input's ``tools`` list,
+    whether or not the model chose it."""
 
     name: str
     description: str | None = None
@@ -297,8 +296,8 @@ class Turn(BaseModel, frozen=True):
     target_errors: tuple[TargetError, ...]
     events: tuple[Event, ...] = ()
     """Everything between the user's message and the reply, in time order: system prompts,
-    model output, tools a model chose that no run carried out, sub-agent handoffs, tool runs
-    and errors.
+    the menu each model call was offered, model output, tools a model chose that no run
+    carried out, sub-agent handoffs, tool runs and errors.
 
     Every step in the trace is read except ``dialogue_observation``, whose input and output
     are already ``user`` and ``reply``. Model output that repeats the reply is left out too."""
@@ -348,6 +347,15 @@ class Handoff(BaseModel, frozen=True):
     payload: Any
 
 
+class OfferedMenu(BaseModel, frozen=True):
+    """The menu a model call was offered, as one transcript event at the start of that call,
+    so the judge reads each choice next to the tools it was made from."""
+
+    agent: str | None
+    tools: tuple[OfferedTool, ...] | None
+    """The call's ``GenerationObservation.offered_tools``."""
+
+
 class UnmatchedChoice(BaseModel, frozen=True):
     """A tool a model chose that no ``ToolObservation`` in the trace carried out, as one
     transcript event at the start of the model call that chose it.
@@ -372,6 +380,7 @@ class ObservationError(BaseModel, frozen=True):
 
 Event = (
     SystemPrompt
+    | OfferedMenu
     | ModelOutput
     | UnmatchedChoice
     | Handoff
@@ -427,39 +436,6 @@ def find_fixtures(input: GradingInput) -> tuple[Artifact, ...]:
         and artifact.state == "received"
         and artifact.path is not None
     )
-
-
-def tools_offered(traces: Sequence[Trace]) -> tuple[OfferedTool, ...]:
-    """Every tool the target had in the session, one per agent and name, in the order first
-    seen. ``()`` when the traces record no tool list.
-
-    Deprecated: new code should read ``GenerationObservation.offered_tools`` instead. This
-    list merges every model call's menu across the session, so a choice can be judged
-    against a tool that was offered on a different call. It is kept only for the judges
-    that build their list of available tools from it, and #398 removes it once they read
-    each call's own menu. It warns at no call, because its one caller runs on every judged
-    session.
-
-    Two sources are read, and for each field the first source that holds it wins:
-
-    1. A ``GENERATION`` input's ``tools`` list, in OpenAI style
-       (``{"type": "function", "function": {"name", "description", "parameters"}}``) or
-       Anthropic style (``{"name", "description", "input_schema"}``). This is the same list
-       as ``GenerationObservation.offered_tools``, merged across the session. The agent is
-       the nearest enclosing ``AGENT``.
-    2. A ``TOOL`` observation's ``attributes.tool.name`` and ``attributes.tool.description``
-       metadata, or the observation's name when the metadata has no name. The agent is the
-       nearest enclosing ``AGENT``. Only a tool that was called appears here.
-
-    An entry in another shape is skipped.
-    """
-    found: dict[tuple[str | None, str], list[tuple[int, OfferedTool]]] = {}
-    for trace in traces:
-        by_id = {observation.id: observation for observation in trace.observations}
-        for observation in trace.observations:
-            for rank, tool in _tools_recorded(observation, by_id):
-                found.setdefault((tool.agent, tool.name), []).append((rank, tool))
-    return tuple(_merged(entries) for entries in found.values())
 
 
 class Tokens(BaseModel, frozen=True):
@@ -839,6 +815,13 @@ def render_session(
 
     - ``System prompt (agent):``, shown the first time each of an agent's system prompts
       appears, so a long prompt is not repeated in every turn.
+    - ``Tools offered to agent: name, name`` for the menu a model call was offered, from
+      ``GenerationObservation.offered_tools``, so the judge reads each choice next to the
+      tools it was made from. It reads ``none`` for an empty menu and ``not recorded`` when
+      the call records none. It is shown only when it differs from the last menu shown for
+      that agent, so a window of turns starts with the menu in force at its first call. A
+      ``- name: description`` line follows for each tool with a description, the first
+      time that agent is offered it.
     - ``Model (agent):`` for what a model call wrote, such as reasoning or a message between
       tool calls. Only a call's output is shown, never its input, which repeats the history.
       A structured output that is not chat messages, such as a JSON action, is shown as the
@@ -864,10 +847,15 @@ def render_session(
     if isinstance(turns, Problem):
         return turns
     shown_prompts: set[tuple[str | None, str]] = set()
+    shown_menus: dict[str | None, tuple[str, ...] | None] = {}
+    described: set[tuple[str | None, str]] = set()
     blocks: list[str] = []
     for turn in turns:
         lines = [f"## Turn {turn.index + 1}", f"User: {_shown(turn.user)}"]
         for event in turn.events:
+            if isinstance(event, OfferedMenu):
+                lines.extend(_offered_menu_lines(event, shown_menus, described))
+                continue
             if isinstance(event, UnmatchedChoice):
                 choice = event.chosen_tool
                 arguments = _shown_payload(
@@ -1678,6 +1666,9 @@ def _events(
         if isinstance(observation, GenerationObservation):
             for prompt in _system_prompts(observation.input):
                 timed.append((start, SystemPrompt(agent=agent, text=prompt)))
+            timed.append(
+                (start, OfferedMenu(agent=agent, tools=observation.offered_tools))
+            )
             for text in _model_texts(observation):
                 if _plain(text) not in repeated:
                     timed.append((start, ModelOutput(agent=agent, text=text)))
@@ -1962,27 +1953,6 @@ def _model_texts(observation: Observation) -> list[str]:
     return [m.text for m in messages if m.role == "assistant" and m.text.strip()]
 
 
-def _tools_recorded(
-    observation: Observation, by_id: dict[str, Observation]
-) -> list[tuple[int, OfferedTool]]:
-    """The tools ``observation`` records, each with the rank of its source."""
-    metadata = observation.metadata if isinstance(observation.metadata, dict) else {}
-    if observation.type == "GENERATION":
-        offered = _offered_tools(observation, _agent_of(observation, by_id))
-        return [(0, tool) for tool in offered or ()]
-    if observation.type == "TOOL":
-        name = metadata.get("attributes.tool.name") or observation.name
-        description = metadata.get("attributes.tool.description")
-        if isinstance(name, str) and name:
-            tool = OfferedTool(
-                name=name,
-                description=description if isinstance(description, str) else None,
-                agent=_agent_of(observation, by_id),
-            )
-            return [(1, tool)]
-    return []
-
-
 def _declared_tool(entry: object, agent: str | None) -> OfferedTool | None:
     """One entry of a ``GENERATION`` input's ``tools`` list, in OpenAI or Anthropic style."""
     if not isinstance(entry, dict):
@@ -1999,18 +1969,6 @@ def _declared_tool(entry: object, agent: str | None) -> OfferedTool | None:
         description=description if isinstance(description, str) else None,
         parameters=parameters if isinstance(parameters, dict) else None,
         agent=agent,
-    )
-
-
-def _merged(entries: list[tuple[int, OfferedTool]]) -> OfferedTool:
-    """One tool from every record of it: for each field, the best-ranked value that is set."""
-    ranked = [tool for _, tool in sorted(entries, key=lambda entry: entry[0])]
-    first = ranked[0]
-    return first.model_copy(
-        update={
-            "description": next((t.description for t in ranked if t.description), None),
-            "parameters": next((t.parameters for t in ranked if t.parameters), None),
-        }
     )
 
 
@@ -2077,6 +2035,26 @@ def _event_lines(
             detail = f": {message}" if message else ""
             return [f"[{_level_word(level)} on {kind} {name}{_by(agent)}{detail}]"]
     return []
+
+
+def _offered_menu_lines(
+    menu: OfferedMenu,
+    shown_menus: dict[str | None, tuple[str, ...] | None],
+    described: set[tuple[str | None, str]],
+) -> list[str]:
+    """The lines of one model call's menu: none when it is the last menu shown for the
+    agent, else the menu and a description of each tool not yet described for it."""
+    names = None if menu.tools is None else tuple(tool.name for tool in menu.tools)
+    if menu.agent in shown_menus and shown_menus[menu.agent] == names:
+        return []
+    shown_menus[menu.agent] = names
+    offered = "not recorded" if names is None else ", ".join(names) or "none"
+    lines = [f"Tools offered{f' to {menu.agent}' if menu.agent else ''}: {offered}"]
+    for tool in menu.tools or ():
+        if tool.description and (menu.agent, tool.name) not in described:
+            described.add((menu.agent, tool.name))
+            lines.append(f"- {tool.name}: {tool.description}")
+    return lines
 
 
 def _by(agent: str | None, word: str = "") -> str:

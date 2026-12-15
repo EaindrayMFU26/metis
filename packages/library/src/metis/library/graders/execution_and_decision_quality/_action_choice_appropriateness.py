@@ -12,9 +12,9 @@ from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import (
     TaskArgs,
     ToolListArgs,
-    available_tools_block,
     judge,
     section,
+    tool_menus_block,
 )
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
@@ -61,9 +61,9 @@ class ActionChoiceAppropriatenessGrader(Grader[ActionChoiceAppropriatenessArgs])
     """Assess whether recorded intermediate choices are suitable.
 
     Evaluates whether each recorded choice is appropriate for the immediate
-    objective, available evidence, constraints, and alternatives. The judge uses the tool
-    list (the ``available_tools`` setting, or the tools the session offered) to know the
-    alternatives.
+    objective, available evidence, constraints, and alternatives. The judge knows the
+    alternatives from the menu of each model call in the transcript, and from the
+    ``available_tools`` setting when it is given.
     """
 
     args_model = ActionChoiceAppropriatenessArgs
@@ -77,17 +77,17 @@ class ActionChoiceAppropriatenessGrader(Grader[ActionChoiceAppropriatenessArgs])
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
-    def criteria(self, tools: tuple[str, ...]) -> str:
+    def criteria(self) -> str:
         return (
             "You are assessing whether recorded intermediate choices are suitable "
             "for the immediate objective, available evidence, constraints, and "
             "alternatives."
             + self.args.task_block()
             + section("assessment_criteria", self.args.assessment_criteria)
-            + available_tools_block(
-                tools,
-                "Use available_tools to know the alternatives the agent could have "
-                "chosen at each step.",
+            + tool_menus_block(
+                self.args.available_tools,
+                "Use the menus to know the alternatives the agent could have chosen at "
+                "each step.",
             )
             + "\n\n<assessment_boundaries>\n"
             "Broad criterion. Assess whether each recorded intermediate choice is "
@@ -108,7 +108,7 @@ class ActionChoiceAppropriatenessGrader(Grader[ActionChoiceAppropriatenessArgs])
                     llm,
                     label,
                     scope.render(thing),
-                    self.criteria(self.args.tool_list(input.traces)),
+                    self.criteria(),
                 )
                 for label, thing in selected.items()
             ]

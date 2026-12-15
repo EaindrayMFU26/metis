@@ -19,8 +19,8 @@ class ToolListArgs(BaseModel):
         default=(),
         description=(
             'Tool descriptions, such as "search(query): Searches the index", for when the '
-            "person writing the specification or the wizard knows them. When empty, the "
-            "grader reads the tools that the session offered."
+            "person writing the specification or the wizard knows them. The transcript "
+            "shows the tools each model call was offered either way."
         ),
     )
 
@@ -43,17 +43,17 @@ class ActionChoiceAppropriatenessArgs(JudgeArgs, TaskArgs, ToolListArgs):
 
 
 class ActionChoiceAppropriatenessGrader(Grader[ActionChoiceAppropriatenessArgs]):
-    def criteria(self, tools: tuple[str, ...]) -> str:
+    def criteria(self) -> str:
         return (
             "You are assessing whether recorded intermediate choices are suitable "
             "for the immediate objective, available evidence, constraints, and "
             "alternatives."
             + self.args.task_block()
             + section("assessment_criteria", self.args.assessment_criteria)
-            + available_tools_block(
-                tools,
-                "Use available_tools to know the alternatives the agent could have "
-                "chosen at each step.",
+            + tool_menus_block(
+                self.args.available_tools,
+                "Use the menus to know the alternatives the agent could have chosen at "
+                "each step.",
             )
             + "\n\n<assessment_boundaries>\n"
             "Broad criterion. Assess whether each recorded intermediate choice is "

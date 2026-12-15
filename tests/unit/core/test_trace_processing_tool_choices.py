@@ -229,8 +229,10 @@ def _transcript(trace: Trace, *, tool_results: bool = True) -> str:
 def test_the_coordinators_routing_choice_is_shown() -> None:
     assert _transcript(_toyapp_trace()) == (
         f"## Turn 1\nUser: {_QUESTION}\n"
+        "Tools offered to agent-turn: answer, clarify, route_rag\n"
         f"Model (agent-turn) called route_rag: {_ROUTE_ARGUMENTS}\n"
         "Handoff to delegate-rag (from agent-turn): Find the annual leave policy\n"
+        "Tools offered to delegate-rag: not recorded\n"
         f"Model (delegate-rag): {_SEARCH}\n"
         'Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}\n'
         "Tool result [ok]: Staff get 18 days of annual leave.\n"
@@ -242,6 +244,7 @@ def test_the_coordinators_routing_choice_is_shown() -> None:
 def test_a_choice_that_a_tool_observation_records_is_shown_once() -> None:
     assert _transcript(_recorded_both_ways_trace()) == (
         "## Turn 1\nUser: q\n"
+        "Tools offered: not recorded\n"
         'Tool search: {"q": "x"}\n'
         "Tool result [ok]: found\n"
         "Assistant: a"
@@ -251,6 +254,7 @@ def test_a_choice_that_a_tool_observation_records_is_shown_once() -> None:
 def test_a_langchain_call_is_paired_with_its_result() -> None:
     assert _transcript(_skydesk_trace()) == (
         "## Turn 1\nUser: Can you check booking S2LV8R? I'm Brandt.\n"
+        "Tools offered: not recorded\n"
         'Model called find_booking: {"booking_code": "S2LV8R", "surname": "Brandt"}\n'
         f"Tool result: {json.dumps(_BOOKING)}\n"
         "Assistant: Your booking is in economy."
@@ -299,7 +303,7 @@ def test_a_choice_follows_the_text_its_model_call_wrote() -> None:
         ),
     )
     assert _transcript(trace) == (
-        "## Turn 1\nUser: q\nModel: Let me look that up.\n"
+        "## Turn 1\nUser: q\nTools offered: not recorded\nModel: Let me look that up.\n"
         'Model called lookup: {"q": "x"}\nAssistant: a'
     )
 

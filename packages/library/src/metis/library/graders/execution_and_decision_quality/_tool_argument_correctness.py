@@ -6,7 +6,8 @@ TOOL_INVOCATION_CLASSIFICATION_EVALUATOR_CONFIG.ts).
 Copyright 2025 Arize AI, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: removed the unsafe-content items, because safety is a separate measure,
 mapped correct and incorrect to scores 1 and 0, and replaced the tool schema, the template
-variables and the output format with the available_tools list and the shared judge instructions.
+variables and the output format with each model call's menu in the transcript, the
+available_tools setting and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -22,9 +23,9 @@ from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import (
     TaskArgs,
     ToolListArgs,
-    available_tools_block,
     judge,
     section,
+    tool_menus_block,
 )
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
@@ -73,8 +74,8 @@ class ToolArgumentCorrectnessGrader(Grader[ToolArgumentCorrectnessArgs]):
 
     Evaluates syntactic validity and semantic appropriateness of tool arguments.
     Tool selection is assessed separately. A session with no recorded tool calls is
-    skipped. The judge checks the arguments against the tool list (the ``available_tools``
-    setting, or the tools the session offered).
+    skipped. The judge checks the arguments against the tool descriptions in the
+    transcript's menus, and against the ``available_tools`` setting when it is given.
     """
 
     args_model = ToolArgumentCorrectnessArgs
@@ -88,30 +89,25 @@ class ToolArgumentCorrectnessGrader(Grader[ToolArgumentCorrectnessArgs]):
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
-    def criteria(self, tools: tuple[str, ...]) -> str:
+    def criteria(self) -> str:
         return (
             "You are an impartial judge evaluating an agent's tool-calling behavior, "
             "specifically whether the agent invoked a tool (or tools) correctly with "
             "valid arguments and proper formatting."
             + self.args.task_block()
             + section("argument_requirements", self.args.argument_requirements)
-            + available_tools_block(
-                tools,
-                "Check each submitted argument against the tool's description in "
-                "available_tools: the tool name, the parameter names, and the types "
-                "where the description gives them.",
-            )
-            + (
-                ""
-                if tools
-                else " The rules below that mention available_tools then apply only "
-                "where the evidence itself shows a tool's parameters."
+            + tool_menus_block(
+                self.args.available_tools,
+                "Check each submitted argument against the tool's description: the tool "
+                "name, the parameter names, and the types where the description gives "
+                "them. The rules below that mention the tool descriptions apply only "
+                "where a description gives the tool's parameters.",
             )
             + "\n\nYour task: Determine whether the agent's tool invocation(s) were "
             "correct or incorrect based on:\n"
             "- The full conversation context (including all previous turns, not just "
             "the most recent message)\n"
-            "- The tool descriptions in available_tools\n"
+            "- The tool descriptions in the menus and in available_tools, when given\n"
             "- The agent's tool invocation(s) with arguments\n\n"
             "IMPORTANT - Tool Invocation vs. Tool Selection:\n"
             "- You are ONLY evaluating the tool invocation, not the tool selection.\n"
@@ -139,25 +135,23 @@ class ToolArgumentCorrectnessGrader(Grader[ToolArgumentCorrectnessArgs]):
             "- JSON is properly structured (if applicable).\n"
             "- All required fields/parameters are present.\n"
             "- No hallucinated or nonexistent fields (all fields exist in the tool "
-            "descriptions in available_tools).\n"
+            "descriptions).\n"
             "- Argument values match the user's intent from the conversation context "
             "(correct types, realistic values).\n\n"
             "Score 0 (incorrect) if ANY of the following are true for ANY tool "
             "invocation:\n"
             "- The invocation contains hallucinated or nonexistent fields not in the "
-            "tool descriptions in available_tools.\n"
+            "tool descriptions.\n"
             "- Required fields/parameters are missing.\n"
             "- JSON is improperly formatted or malformed.\n"
             "- Argument values are incorrect, hallucinated, or do not match user intent "
             "from the conversation.\n\n"
             "Before providing your final judgment, explain your reasoning and consider:\n"
             "- How many tools were invoked? Evaluate each one.\n"
-            "- Does each tool invocation match the tool descriptions in available_tools "
-            "for that tool?\n"
+            "- Does each tool invocation match the tool descriptions for that tool?\n"
             "- Are all required parameters provided with appropriate values for each "
             "invocation?\n"
-            "- Are there any extra fields that don't exist in the tool descriptions in "
-            "available_tools?\n"
+            "- Are there any extra fields that don't exist in the tool descriptions?\n"
             "- Looking at the FULL conversation: do the argument values accurately "
             "reflect what the user requested across all messages?\n"
             "- Check that you are not evaluating the tool selection, only the tool "
@@ -185,7 +179,7 @@ class ToolArgumentCorrectnessGrader(Grader[ToolArgumentCorrectnessArgs]):
                     llm,
                     label,
                     scope.render(thing),
-                    self.criteria(self.args.tool_list(input.traces)),
+                    self.criteria(),
                 )
                 for label, thing in selected.items()
             ]

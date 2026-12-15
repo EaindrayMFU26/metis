@@ -279,7 +279,7 @@ def test_the_reply_is_the_graphs_last_ai_message_not_the_models_draft() -> None:
     assert turn.reply == _REPLY
     assert render_session((turn,)) == (
         f"## Turn 1\nUser: {_MESSAGE}\nSystem prompt: {_PROMPT}\n"
-        f"Model: {_DRAFT}\nAssistant: {_REPLY}"
+        f"Tools offered: not recorded\nModel: {_DRAFT}\nAssistant: {_REPLY}"
     )
 
 

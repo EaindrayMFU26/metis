@@ -21,8 +21,8 @@ class ToolListArgs(BaseModel):
         default=(),
         description=(
             'Tool descriptions, such as "search(query): Searches the index", for when the '
-            "person writing the specification or the wizard knows them. When empty, the "
-            "grader reads the tools that the session offered."
+            "person writing the specification or the wizard knows them. The transcript "
+            "shows the tools each model call was offered either way."
         ),
     )
 
@@ -35,40 +35,46 @@ class TaskArgs(BaseModel):
 
 
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
-    def criteria(self, tools: tuple[str, ...]) -> str:
+    def criteria(self) -> str:
         return (
-            "You are an impartial judge evaluating an agent's tool-calling behavior, "
-            "specifically whether the agent selected the most appropriate tool or tools "
-            "for the task."
+            "You are an impartial judge evaluating how an agent chooses its tools or "
+            "actions, specifically whether the agent selected the most appropriate tool "
+            "or tools for the task. An agent may choose through function calling or "
+            "through structured output."
             + self.args.task_block()
-            + section("available_tools", tools)
+            + tool_menus_block(
+                self.args.available_tools,
+                "Use the menus to know which tools the agent could choose from at each "
+                "model call.",
+            )
             + "\n\nYour task: Determine whether the agent's tool selection was correct or "
             "incorrect based on:\n"
             "- The conversation context in the session evidence\n"
-            "- The available tools in the available_tools list above\n"
+            "- The menu of the model call that made each choice\n"
             "- The agent's output and tool invocation(s) in the session evidence\n\n"
             "Score 1 (correct) only when ALL of the following are true:\n"
-            "- The agent chose the best available tool for the user query OR correctly "
-            "avoided tools if none were needed.\n"
-            "- The tool name exists in the available tools list.\n"
+            "- The agent chose the best tool on the call's menu for the user query OR "
+            "correctly avoided tools if none were needed.\n"
+            "- The tool name is on the menu of the call that chose it, when that menu is "
+            "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
             "Score 0 (incorrect) if ANY of the following are true:\n"
             "- The agent used a hallucinated or nonexistent tool.\n"
             "- The agent selected a tool when none was needed.\n"
             "- The agent did not use a tool when one was required.\n"
             "- The agent chose a suboptimal or irrelevant tool.\n"
-            "- The tool name does not appear in the available tools list.\n\n"
+            "- The tool name is not on the recorded menu of the call that chose it.\n\n"
             "Before providing your final judgment, explain your reasoning and consider:\n"
             "- What does the input context require?\n"
             "- Can this be answered without tools, or is a tool necessary?\n"
-            "- If a tool was selected, does it exist in the available tools?\n"
+            "- If a tool was selected, was it on that call's menu?\n"
             "- Does the selected tool's description match the user's needs?\n"
-            "- Is there a better tool available that should have been chosen instead?"
+            "- Is there a better tool on that call's menu that should have been chosen "
+            "instead?"
             "\n\n<assessment_boundaries>\n"
-            "The available_tools list above is the complete set the agent could "
-            "choose from. Do not assume the trace shows every available tool — tools "
-            "that were available but unused may still be the better choice. Arguments "
-            "are assessed separately."
+            "A tool on a call's menu that the agent did not use may still have been the "
+            "better choice. A tool that was not on that call's menu was not an option for "
+            "it, even when another call was offered it. Arguments are assessed separately."
             "\n</assessment_boundaries>"
         )
 ```

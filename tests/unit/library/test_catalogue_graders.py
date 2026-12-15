@@ -22,6 +22,7 @@ from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import LLMSettings
 from metis.library.taxonomy import Scope
 from tests.fixtures.criterion_judge import judge_client
+from tests.fixtures.traces.toyapp_menus import toyapp_session
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -264,42 +265,52 @@ def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
     assert "search: Searches" in request["input"][0]["content"]
 
 
-def test_tool_choice_without_a_tool_list_is_errored_without_a_judge_call() -> None:
-    [result], requests = _grade(
-        _grader("ToolChoiceAppropriatenessGrader"), _no_tool_calls(), VERDICT
+def _evidence(request: dict) -> str:
+    """The transcript text the judge was sent."""
+    return "\n".join(part["text"] for part in request["input"][1]["content"])
+
+
+def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
+    """The toyapp's coordinator is offered ``route_analysis`` only on turn 2, so the judge
+    of turn 3's ``clarify`` must not be told that it could have routed to analysis."""
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"),
+        GradingInput(traces=toyapp_session()),
+        VERDICT,
     )
-    assert result.status == "errored"
-    assert "set available_tools" in result.reason
-    assert requests == []
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "ActionChoiceAppropriatenessGrader",
-        "AppropriateHandlingOfCapabilityLimitsGrader",
-    ],
-)
-def test_without_a_tool_list_the_judge_does_not_guess_the_tools(name: str) -> None:
-    _, [without] = _grade(_grader(name), _no_tool_calls(), VERDICT)
-    assert "No tool list is given" in without["input"][0]["content"]
+    turn_3 = _evidence(request).split("## Turn 3\n")[1]
+    assert "Tools offered to agent-turn: answer, clarify, route_rag\n" in turn_3
+    assert "route_analysis" not in turn_3
+    assert "route_analysis" not in request["input"][0]["content"]
 
 
 @pytest.mark.parametrize("name", sorted(TOOL_GRADERS))
-def test_the_tool_list_setting_reaches_the_prompt(name: str) -> None:
+def test_without_the_setting_the_judge_reads_each_calls_menu(name: str) -> None:
+    _, [request] = _grade(_grader(name), GradingInput(traces=toyapp_session()), VERDICT)
+    system = request["input"][0]["content"]
+    assert "<available_tools>" not in system
+    assert '"Tools offered to' in system
+    assert "the menu of the model call that made it" in system
+    assert "complete set" not in system
+
+
+def test_tool_choice_judges_a_session_whose_menus_are_not_recorded() -> None:
+    [result], [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _no_tool_calls(), VERDICT
+    )
+    assert result.status == "scored", result.reason
+    assert "system prompts" in request["input"][0]["content"]
+
+
+@pytest.mark.parametrize("name", sorted(TOOL_GRADERS))
+def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) -> None:
     grader = _grader(name, available_tools=["search(query): Searches the index"])
     _, [request] = _grade(grader, _session(), VERDICT)
     system = request["input"][0]["content"]
     assert "<available_tools>\n1. search(query): Searches the index\n" in system
-    assert "No tool list is given" not in system
-
-
-@pytest.mark.parametrize("name", sorted(TOOL_GRADERS))
-def test_without_the_setting_the_tool_list_is_the_tools_the_session_offered(
-    name: str,
-) -> None:
-    _, [request] = _grade(_grader(name), _session(), VERDICT)
-    assert "<available_tools>\n1. search (planner)\n" in request["input"][0]["content"]
+    assert "the person who set up this grader" in system
+    assert '"Tools offered to' in system
+    assert "complete set" not in system
 
 
 def test_coordination_needs_a_recorded_agent() -> None:

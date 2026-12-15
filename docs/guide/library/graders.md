@@ -180,7 +180,7 @@ If the grading worked and the criterion applies, the result is `scored`.
 | The evidence does not meet the criterion. | `scored`, score `0` | `failed` | The reply ignores the user's question. |
 | The session can be read, but the criterion does not apply to it. | `skipped` | `skipped` | `ToolArgumentCorrectnessGrader` on a session with no tool calls. `CrossTurnCoherenceGrader` on a session of one recorded turn. |
 | METIS cannot read or find the evidence. | `errored` | `errored` | The session has no recorded turns. The named file does not exist. |
-| A setting is missing or not valid. | `errored` | `errored` | `ToolChoiceAppropriatenessGrader` with no tool list. `FormatSchemaComplianceGrader` with a JSON Schema that is not valid. |
+| A setting is missing or not valid. | `errored` | `errored` | `FormatSchemaComplianceGrader` with a JSON Schema that is not valid. |
 | The judge call fails. | `errored` | `errored` | The provider fails, the reply cannot be read, or the input is above the token limit. |
 | The grader raises an exception or returns an empty list. | `errored` | `errored` | The engine records one errored result in its place. |
 
