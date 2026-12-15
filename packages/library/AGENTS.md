@@ -8,10 +8,13 @@ Shared catalog of metrics, skills, and reusable components consumed by both the 
 
 ## Package-Specific Notes
 
-- Graders do not read traces. They call `metis.core.trace_processing` for turns, tool
-  calls, and the text views they send to a judge. Do not read observation fields such as
+- Graders do not read raw trace data. They read traces only through the trace normaliser,
+  `metis.core.trace_processing`, which reads every framework's traces into one model. Its
+  module docstring lists the turns, tool calls and text views it gives a grader to send to
+  a judge. "Why normalisation matters" in `packages/core/AGENTS.md` says why this matters.
+  Do not read observation fields such as
   `input`, `output`, `level`, or `status_message` in a grader. Do not build a view of a
-  session in a grader. If a grader needs a new view, add it to the trace processor, with
+  session in a grader. If a grader needs a new view, add it to the trace normaliser, with
   tests in `tests/unit/core/`. See the "Reading traces" section of
   `docs/guide/library/graders.md`.
 - A model-based grader subclasses `Grader[Args]`. Its `grade()` selects what to judge with
