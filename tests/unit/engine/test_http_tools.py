@@ -167,6 +167,41 @@ async def test_the_agent_cannot_set_a_credential_header(
     assert len(target.seen) == 1
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", [{"id": 7}, ["a", "b"], 7, True, None])
+async def test_a_header_value_that_is_not_text_is_refused(
+    tmp_path: Path, value: object
+) -> None:
+    runner, target = await _ready(tmp_path)
+
+    with pytest.raises(ToolRefused, match="X-Request-Tag"):
+        await runner.http_request("GET", "/things", headers={"X-Request-Tag": value})
+
+    assert len(target.seen) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("headers", [["X-Request-Tag"], "X-Request-Tag: a", 7])
+async def test_headers_that_are_not_an_object_are_refused(
+    tmp_path: Path, headers: object
+) -> None:
+    runner, target = await _ready(tmp_path)
+
+    with pytest.raises(ToolRefused, match="headers must be"):
+        await runner.http_request("GET", "/things", headers=headers)
+
+    assert len(target.seen) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_text_header_value_is_still_sent(tmp_path: Path) -> None:
+    runner, target = await _ready(tmp_path)
+
+    await runner.http_request("GET", "/things", headers={"X-Request-Tag": "a"})
+
+    assert target.sent("/api/v1/things")[0].headers["x-request-tag"] == "a"
+
+
 # --- credentials and headers ----------------------------------------------------------
 
 
