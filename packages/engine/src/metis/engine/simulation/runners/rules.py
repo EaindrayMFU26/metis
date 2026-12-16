@@ -46,10 +46,19 @@ def check_call(method: str, path: str, forbidden: Iterable[str]) -> None:
 
 
 def check_headers(headers: dict[str, str] | None) -> dict[str, str]:
-    """The agent's extra headers; it can never set a credential."""
-    for name in headers or {}:
+    """The agent's extra headers, each one text; it can never set a credential.
+
+    The headers come from JSON that the model wrote, so their types are checked too.
+    """
+    if not headers:
+        return {}
+    if not isinstance(headers, dict):
+        raise ToolRefused("headers must be an object of header names to text")
+    for name, value in headers.items():
+        if not isinstance(name, str) or not isinstance(value, str):
+            raise ToolRefused(f"header {name!r} must be text")
         if name.lower() in _CREDENTIAL_HEADERS:
             raise ToolRefused(
                 f"you cannot set the {name} header; code adds credentials"
             )
-    return dict(headers or {})
+    return dict(headers)
