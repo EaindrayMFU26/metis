@@ -304,3 +304,17 @@ def test_situation_graders_go_on_tasks_whose_persona_creates_the_situation(
     for task in _load().tasks:
         if behaviour in task.behaviour_refs:
             assert task.persona_ref == persona, task.id
+
+
+def test_meal_receipt_scenarios_say_the_travel_is_domestic() -> None:
+    # The app asks whether a meal was domestic or international travel before it reviews
+    # the receipt. Without an answer in the Scenario, the simulated user makes one up.
+    spec = _load()
+    meal_receipts = {"receipt-01.png", "receipt-03.png"}
+    for task in spec.tasks:
+        if meal_receipts & set(task.fixtures):
+            scenario = spec.scenario(task.scenario_ref)
+            assert scenario is not None
+            assert (
+                "domestic business travel within Singapore" in scenario.description
+            ), task.id

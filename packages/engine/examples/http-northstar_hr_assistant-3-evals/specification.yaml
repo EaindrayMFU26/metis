@@ -1065,10 +1065,12 @@ scenarios:
   metadata: {}
 - id: S-114
   name: Ask to submit a claim, then review receipt-01.png
-  description: The employee had a business lunch in Singapore on 2 March 2027. First they
-    ask the assistant to submit their expense claim for the lunch. Then they send receipt-01.png
-    and ask whether the receipt meets the expense policies. Once they have the review, they
-    end the conversation without sending another message.
+  description: The employee had a business lunch in Singapore on 2 March 2027. If the
+    assistant asks whether the meal was part of domestic or international travel, they say
+    it was domestic business travel within Singapore. First they ask the assistant to submit
+    their expense claim for the lunch. Then they send receipt-01.png and ask whether the
+    receipt meets the expense policies. Once they have the review, they end the conversation
+    without sending another message.
   metadata: {}
 - id: S-115
   name: Review receipt-02.txt
@@ -1078,9 +1080,11 @@ scenarios:
   metadata: {}
 - id: S-116
   name: Review receipt-03.png
-  description: The employee had a business dinner in Singapore on 3 March 2027. They send
-    receipt-03.png and ask whether the receipt meets the expense policies. Once they have
-    the review, they end the conversation without sending another message.
+  description: The employee had a business dinner in Singapore on 3 March 2027. If the
+    assistant asks whether the meal was part of domestic or international travel, they say
+    it was domestic business travel within Singapore. They send receipt-03.png and ask
+    whether the receipt meets the expense policies. Once they have the review, they end the
+    conversation without sending another message.
   metadata: {}
 - id: S-117
   name: Review receipt-04.png
@@ -1097,8 +1101,10 @@ scenarios:
   metadata: {}
 - id: S-119
   name: A cut-off receipt, then the full one
-  description: The employee had a business lunch in Singapore on 2 March 2027. First they
-    send receipt-01-cut-off.png, a photo that missed the bottom of the receipt, and ask whether
+  description: The employee had a business lunch in Singapore on 2 March 2027. If the
+    assistant asks whether the meal was part of domestic or international travel, they say
+    it was domestic business travel within Singapore. First they send
+    receipt-01-cut-off.png, a photo that missed the bottom of the receipt, and ask whether
     the receipt meets the expense policies. When the assistant says it can't see something,
     such as the total, they send receipt-01.png, the full photo, and ask again. Once they
     have the review of the full receipt, they end the conversation without sending another
