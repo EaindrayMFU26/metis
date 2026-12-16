@@ -281,6 +281,7 @@ class _StepGrader(Grader[_StepArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

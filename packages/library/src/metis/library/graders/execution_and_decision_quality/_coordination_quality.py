@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, ObservationArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class CoordinationQualityArgs(JudgeArgs, TaskArgs):
+class CoordinationQualityArgs(JudgeArgs, TaskArgs, ObservationArgs):
     """Settings for the coordination-quality assessment.
 
     ``task_description`` provides the goal context. ``coordination_requirements``
@@ -65,7 +65,7 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
     args_model = CoordinationQualityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.COORDINATION_QUALITY,
-        scopes=(Scope.SESSION,),
+        scopes=(Scope.OBSERVATION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),

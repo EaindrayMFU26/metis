@@ -14,6 +14,14 @@ Assess whether agents appropriately delegate, share information, and reconcile.
 <GraderCode>
 
 ```python
+class ObservationArgs(BaseModel):
+    observation_type: NonEmptyText | None = None
+    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``, in
+    any case."""
+    observation_name: NonEmptyText | None = None
+    """Judge only observations with this name, such as a tool's name."""
+
+
 class TaskArgs(BaseModel):
     task_description: NonEmptyText | None = None
     """What the agent was asked to do. When unset, the judge infers the goal from the user's
@@ -21,7 +29,7 @@ class TaskArgs(BaseModel):
     to the scenarios of all those tasks."""
 
 
-class CoordinationQualityArgs(JudgeArgs, TaskArgs):
+class CoordinationQualityArgs(JudgeArgs, TaskArgs, ObservationArgs):
     coordination_requirements: tuple[str, ...] = Field(
         default=(),
         description=(

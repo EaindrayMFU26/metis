@@ -16,6 +16,14 @@ Adapted from [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d
 <GraderCode>
 
 ```python
+class ObservationArgs(BaseModel):
+    observation_type: NonEmptyText | None = None
+    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``, in
+    any case."""
+    observation_name: NonEmptyText | None = None
+    """Judge only observations with this name, such as a tool's name."""
+
+
 class ToolListArgs(BaseModel):
     available_tools: tuple[NonEmptyText, ...] = Field(
         default=(),

@@ -353,7 +353,7 @@
           "taxonomy": {
             "measure": "tool_choice_appropriateness",
             "scopes": [
-              "session"
+              "observation"
             ],
             "grader_types": [
               "llm"
@@ -653,7 +653,7 @@
           "taxonomy": {
             "measure": "coordination_quality",
             "scopes": [
-              "session"
+              "observation"
             ],
             "grader_types": [
               "llm"

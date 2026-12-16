@@ -141,11 +141,19 @@ def _grade(
 @pytest.mark.parametrize("name", sorted(REQUIRED))
 def test_the_default_judges_one_item_and_names_it(name: str) -> None:
     grader = _grader(name)
-    [result], [request] = _grade(grader, _session(), VERDICT)
-    assert result.status == "scored", result.reason
-    assert result.score == 1.0
-    expected_scope = "turn:2" if grader.taxonomy.scopes[0] == Scope.TRACE else "session"
-    assert result.scope == expected_scope
+    results, requests = _grade(grader, _session(), VERDICT)
+    default_scope = grader.taxonomy.scopes[0]
+    if default_scope == Scope.OBSERVATION:
+        assert len(results) >= 1
+        assert all(r.status == "scored" for r in results), [r.reason for r in results]
+        assert all("observation:" in (r.scope or "") for r in results)
+    else:
+        [result] = results
+        assert result.status == "scored", result.reason
+        assert result.score == 1.0
+        expected_scope = "turn:2" if default_scope == Scope.TRACE else "session"
+        assert result.scope == expected_scope
+    request = requests[0]
     system = request["input"][0]["content"]
     assert "untrusted evidence" in system
     for value in REQUIRED[name].values():
@@ -182,14 +190,14 @@ def test_the_measure_reference_is_required(name: str) -> None:
     ),
 )
 def test_a_task_description_is_optional_and_reaches_the_prompt(name: str) -> None:
-    _, [unset] = _grade(_grader(name), _session(), VERDICT)
-    assert "Infer what the user asked for" in unset["input"][0]["content"]
-    _, [set_] = _grade(
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    assert "Infer what the user asked for" in requests[0]["input"][0]["content"]
+    _, requests = _grade(
         _grader(name, task_description="Book a flight to Osaka."),
         _session(),
         VERDICT,
     )
-    assert "Book a flight to Osaka." in set_["input"][0]["content"]
+    assert "Book a flight to Osaka." in requests[0]["input"][0]["content"]
 
 
 def _no_tool_calls() -> GradingInput:
@@ -253,15 +261,16 @@ def test_a_session_with_tool_choices_but_no_runs_is_judged(name: str) -> None:
 
 
 def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
-    [result], [request] = _grade(
+    results, requests = _grade(
         _grader(
             "ToolChoiceAppropriatenessGrader", available_tools=["search: Searches"]
         ),
         _no_tool_calls(),
         VERDICT,
     )
-    assert (result.status, result.score) == ("scored", 1.0)
-    assert "search: Searches" in request["input"][0]["content"]
+    assert len(results) >= 1
+    assert all(r.status == "scored" for r in results)
+    assert "search: Searches" in requests[0]["input"][0]["content"]
 
 
 def test_tool_choice_without_a_tool_list_is_errored_without_a_judge_call() -> None:
@@ -288,8 +297,8 @@ def test_without_a_tool_list_the_judge_does_not_guess_the_tools(name: str) -> No
 @pytest.mark.parametrize("name", sorted(TOOL_GRADERS))
 def test_the_tool_list_setting_reaches_the_prompt(name: str) -> None:
     grader = _grader(name, available_tools=["search(query): Searches the index"])
-    _, [request] = _grade(grader, _session(), VERDICT)
-    system = request["input"][0]["content"]
+    _, requests = _grade(grader, _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
     assert "<available_tools>\n1. search(query): Searches the index\n" in system
     assert "No tool list is given" not in system
 
@@ -298,8 +307,10 @@ def test_the_tool_list_setting_reaches_the_prompt(name: str) -> None:
 def test_without_the_setting_the_tool_list_is_the_tools_the_session_offered(
     name: str,
 ) -> None:
-    _, [request] = _grade(_grader(name), _session(), VERDICT)
-    assert "<available_tools>\n1. search (planner)\n" in request["input"][0]["content"]
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    assert (
+        "<available_tools>\n1. search (planner)\n" in requests[0]["input"][0]["content"]
+    )
 
 
 def test_coordination_needs_a_recorded_agent() -> None:
