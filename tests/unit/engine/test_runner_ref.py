@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from metis.core.trials import TrialConfig
 from metis.engine.simulation.runner import Runner
 from metis.engine.simulation.runner_resolver import resolve_runner_factory
 from metis.engine.simulation.types import Observation, Promise, Reading, Specification
+from metis.library.grader import Grader
 
 
 class TestRunnerRefField:
@@ -275,16 +277,17 @@ class TestExampleExperiment:
         / "packages"
         / "engine"
         / "examples"
-        / "http-agentic_eval_toyapp-1"
+        / "http-northstar_hr_assistant-1"
         / "specification.yaml"
     )
 
     def test_example_experiment_loads(self) -> None:
         document = Specification.load_file(self.EXAMPLE)
-        assert document.id == "toyapp-http-simple"
+        assert document.id == "northstar-hr-assistant"
         assert (
             document.runner_factory_ref
             == "metis.engine.simulation.runners.http.HttpRunnerFactory"
         )
-        graders = {c.grader_fqn for b in document.behaviours() for c in b.criteria}
-        assert graders == {"metis.library.graders.CriterionJudgeGrader"}
+        for fqn in {c.grader_fqn for b in document.behaviours() for c in b.criteria}:
+            module, _, name = fqn.rpartition(".")
+            assert issubclass(getattr(import_module(module), name), Grader), fqn

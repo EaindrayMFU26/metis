@@ -29,7 +29,7 @@ def example_path(repo_root: Path) -> Path:
         / "packages"
         / "engine"
         / "examples"
-        / "http-agentic_eval_toyapp-1"
+        / "http-northstar_hr_assistant-1"
         / "specification.yaml"
     )
 

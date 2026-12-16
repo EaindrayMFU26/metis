@@ -18,11 +18,11 @@ from metis.core import execution_layout
 
 ADMIN = {"Authorization": "Bearer workshop-admin-token"}
 TARGETS = "/api/v1/targets"
-APP = "Northstar Policy & Report Assistant"
-NAME = f"(demo) {APP}"
+APP = "Northstar HR Assistant"
+NAME = f"[DEMO] {APP}"
 EXAMPLE = (
     Path(__file__).resolve().parents[3]
-    / "packages/engine/examples/http-agentic_eval_toyapp-workshop-lite/specification"
+    / "packages/engine/examples/http-northstar_hr_assistant-lite"
 )
 
 MakeClient = Callable[..., TestClient]
@@ -100,7 +100,8 @@ def test_the_demo_specification_is_ready_for_a_new_experiment(
     specification = yaml.safe_load(saved["specification_yaml"])
     assert specification["target"]["name"] == NAME
     assert sorted(path.name for path in input_dir.rglob("*") if path.is_file()) == [
-        "northstar-q2-service-review.md",
+        "mc-01.txt",
+        "receipt-01.png",
         "specification.yaml",
         "target-binding.yaml",
     ]
@@ -133,10 +134,10 @@ def test_the_demo_experiment_shows_its_trials_and_its_report_with_no_new_run(
     assert report["target"] == NAME
     assert report["sessions"] == 4
     assert [(trial["task_id"], trial["trial_index"]) for trial in trials] == [
-        ("TC-004", 1),
-        ("TC-004", 2),
         ("TC-006", 1),
+        ("TC-007", 1),
         ("TC-008", 1),
+        ("TC-009", 1),
     ]
     assert all(trial["conversation"] for trial in trials)
     assert NAME in page.text
@@ -239,10 +240,12 @@ def test_the_demo_files_are_only_the_files_that_the_web_app_reads() -> None:
         f"evaluations/experiments/{experiment}/outputs/reports/report.json",
         f"evaluations/experiments/{experiment}/outputs/reports/results.json",
         *traces,
-        f"evaluations/experiments/{experiment}/specification/fixtures/northstar-q2-service-review.md",
+        f"evaluations/experiments/{experiment}/specification/fixtures/mc-01.txt",
+        f"evaluations/experiments/{experiment}/specification/fixtures/receipt-01.png",
         f"evaluations/experiments/{experiment}/specification/specification.yaml",
         f"evaluations/experiments/{experiment}/specification/toyapp-api.yaml",
-        "evaluations/interviews/demo/documents/northstar-q2-service-review.md",
+        "evaluations/interviews/demo/documents/mc-01.txt",
+        "evaluations/interviews/demo/documents/receipt-01.png",
         "evaluations/interviews/demo/interview.json",
     ]
 

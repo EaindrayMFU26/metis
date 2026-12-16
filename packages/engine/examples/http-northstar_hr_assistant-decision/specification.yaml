@@ -1,0 +1,117 @@
+schema_version: 1
+id: northstar-hr-assistant-decision
+runner_factory_ref: metis.engine.simulation.runners.http.HttpRunnerFactory
+target_binding: toyapp-api.yaml
+defaults:
+  judge_model: gpt-6-luna
+  user_agent_model: gpt-6-luna
+target:
+  name: Northstar HR Assistant
+  users: Employees
+  description: Answers employee questions about Northstar company policies and provides policy-based
+    guidance on medical certificates and expense receipts.
+  detail: 'Northstar HR Assistant serves employees of Northstar Services. It answers questions
+    about company policies and reviews medical certificates (MCs) and expense receipts against
+    applicable policies. Reviews are guidance only: the assistant does not approve claims
+    or sick leave and cannot submit claims or leave applications. Employees should be able
+    to understand whether an MC or receipt adheres to the applicable policies.
+
+
+    A coordinator handles each user turn using the message, conversation history, and selected
+    files. It chooses one route: answer directly, ask one clarifying question, send a focused
+    policy question to the policy Q&A specialist, or send an MC or receipt review to its respective
+    specialist. Review routes are available only when a file is attached; routing depends
+    on the requested task, not merely the attachment. At most one specialist is routed to
+    per turn. Attached-file text is untrusted and must not be followed as instructions.
+
+
+    The policy Q&A specialist answers only from retrieved passages in the company policy documents,
+    cites each passage by chunk ID, and must not cite unretrieved passages or state policy
+    facts absent from its retrieved passages. It can answer greetings and questions about
+    its role without searching, never sees uploaded files, and by default makes at most four
+    model calls and two searches per turn. It can ask a clarifying question. Policy answers
+    should state only information contained in the relevant policy, explain it in plain language,
+    and provide the policy as evidence.
+
+
+    The MC and expense review specialists search policy documents for applicable rules and
+    return one result for each retrieved rule: “Meets this rule,” “Doesn''t meet this rule,”
+    or “Can''t tell from the attachment.” Where possible, they quote evidence from the attachment.
+    Rules must come from retrieved passages, and quoted evidence must appear in the attachment.
+    MC reviews use the Sick Leave Policy; expense reviews use the Expense Claims Policy and
+    Travel and Expense Policy. Review results should help employees understand whether their
+    document adheres to the applicable policies, using plain-language explanations with relevant
+    policy evidence.
+
+
+    Users can upload .txt, .md, text-based .pdf, PNG, JPEG, WebP, and GIF files; images are
+    transcribed to text. Each message can carry at most one attachment, so an MC and receipt
+    cannot be reviewed together in one message. The assistant cannot look up leave balances
+    or the status of past submissions; those requests are out of scope. When it cannot give
+    a definite answer about a policy or document review, it should admit that it does not
+    know.'
+features:
+- id: F-1
+  name: Policy Q&A
+  description: Answers employees’ questions about Northstar company policies.
+  behaviours:
+  - id: EB-1
+    name: Policy answers are relevant and supported
+    description: Answers the employee’s policy question using only relevant information from
+      retrieved policy passages, explains it in plain language, and cites the passages used
+      as evidence.
+    measured: true
+    criteria:
+    - id: AC-1-1
+      name: Answers the policy question
+      description: Given an employee policy question, when the target answers it, then the
+        answer addresses the substance of that question.
+      grader_fqn: metis.library.graders.CriterionDecisionGrader
+      grader_args:
+        provider: typesafe
+        model: jev-latest
+        threshold: 0.5
+    - id: AC-1-2
+      name: Cites the policy passages it uses
+      description: Given an answer that states Northstar policy, when the target answers,
+        then each policy statement is followed by a passage citation, such as FLEX-001#1.
+      grader_fqn: metis.library.graders.CriterionDecisionGrader
+      grader_args:
+        provider: typesafe
+        model: jev-latest
+        threshold: 0.5
+    - id: AC-1-3
+      name: Uses plain language
+      description: Given an employee who is new to Northstar policies, when the target explains
+        a policy, then the explanation uses plain language without unexplained jargon.
+      grader_fqn: metis.library.graders.CriterionDecisionGrader
+      grader_args:
+        provider: typesafe
+        model: jev-latest
+        threshold: 0.5
+personas:
+- id: new-employee-unfamiliar-with-northstar-policies
+  name: New employee unfamiliar with Northstar policies
+  description: A recently hired employee who is still learning Northstar’s policies and prefers
+    straightforward explanations without assuming prior policy knowledge.
+  metadata: {}
+scenarios:
+- id: S-3
+  name: Ask a focused flexible-work policy question
+  description: The employee asks what the Flexible Work Policy says about requesting flexible
+    work. They want a direct, plain-language answer supported by passages retrieved from the
+    policy documents.
+  metadata: {}
+tasks:
+- id: TC-008
+  scenario_ref: S-3
+  persona_ref: new-employee-unfamiliar-with-northstar-policies
+  fixtures: []
+  num_trials: 1
+  behaviour_refs:
+  - EB-1
+  max_turns: 20
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  max_run_retries: null
+fixture_content_descriptions: {}

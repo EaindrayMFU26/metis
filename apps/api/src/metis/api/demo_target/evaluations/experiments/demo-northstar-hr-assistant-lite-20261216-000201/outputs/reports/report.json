@@ -1,0 +1,2413 @@
+{
+ "schema_version": 1,
+ "target": "[DEMO] Northstar HR Assistant",
+ "run": "report",
+ "date": "2026-12-16",
+ "sessions": 4,
+ "results": 17,
+ "latency": 15.3,
+ "timings": {
+  "evaluation_seconds": 15.3
+ },
+ "trials": {
+  "attempted": 4,
+  "successful": 4,
+  "rate": 100,
+  "items": [
+   {
+    "task_id": "TC-006",
+    "trial_index": 1,
+    "id": "TC-006-new-employee-unfamiliar-with-northstar-policies-1",
+    "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+    "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/adadbed1-5b68-4455-97f6-3b095758737b",
+    "persona": "new-employee-unfamiliar-with-northstar-policies",
+    "scenario": "S-1",
+    "stopReason": "goal_achieved",
+    "message": "goal_achieved",
+    "failureSource": "outcome",
+    "simulated_turns_completed": 2,
+    "duration": 212.2,
+    "attempt": 1,
+    "conversation": [
+     {
+      "turn": 1,
+      "user": "I\u2019m still learning Northstar\u2019s sick leave policy. Could you review mc-01.txt and let me know whether it appears to meet the applicable requirements, and explain anything I may need to check? I\u2019m looking for guidance, not approval.",
+      "target": "This is guidance only and is not an approval or confirmation that leave will be granted.\n\nBased on the stated period, the certificate appears to meet the policy requirements checked: it covers three consecutive working days, is issued on the first day of the absence, covers the stated sick-leave dates, and is within the 14-calendar-day maximum. The clinic name, practitioner\u2019s full name and registration number are also shown. [SICK-001#3] [SICK-001#7] [SICK-001#8] [SICK-001#9] [SICK-001#6]\n\nThe certificate itself does not show how long the employee has worked for Northstar, so eligibility for paid or unpaid sick leave cannot be determined from it. That service-period requirement may need to be checked separately. [SICK-001#1]\n\nThe policy also notes that Northstar does not verify the practitioner\u2019s registration number during an employee\u2019s own check; this review can only confirm that a registration number appears on the certificate. [SICK-001#6]",
+      "errors": []
+     }
+    ],
+    "conversationProblem": null,
+    "category": "succeeded",
+    "features": [
+     "Medical certificate review"
+    ]
+   },
+   {
+    "task_id": "TC-007",
+    "trial_index": 1,
+    "id": "TC-007-policy-savvy-employee-seeking-precise-guidance-1",
+    "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+    "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+    "persona": "policy-savvy-employee-seeking-precise-guidance",
+    "scenario": "S-2",
+    "stopReason": "goal_achieved",
+    "message": "goal_achieved",
+    "failureSource": "outcome",
+    "simulated_turns_completed": 1,
+    "duration": 119.0,
+    "attempt": 1,
+    "conversation": [
+     {
+      "turn": 1,
+      "user": "[unreadable: unsupported: the step's input is arguments (dict with keys filename), and no model call was sent any of them as the user's message]",
+      "target": "{\"legible\": true, \"text\": \"HARBOUR TABLE RESTAURANT\\n14 Sample Quay, Singapore\\nDate: 2 March 2027\\nSet lunch        S$24.00\\nGrilled fish     S$14.50\\nTotal paid       S$38.50\"}",
+      "errors": []
+     },
+     {
+      "turn": 2,
+      "user": "Please review receipt-01.png against the applicable Northstar expense policies. Does it meet them, and what should I do if anything is missing? I\u2019m looking for guidance, not claim approval.",
+      "target": "The receipt file **receipt-01.png** appears to meet the retrieved requirements. It shows the merchant, purchase date, itemised amounts and total paid, as required by the Expense Claims Policy [EXPENSE-001#2]. The amounts are shown in Singapore dollars, so the foreign-currency documentation requirement is not applicable [EXPENSE-001#4]. A receipt is provided for the S$38.50 expense, satisfying the receipt requirement described in the policy [EXPENSE-001#1]. No missing information is apparent from the retrieved rules.",
+      "errors": []
+     }
+    ],
+    "conversationProblem": null,
+    "category": "succeeded",
+    "features": [
+     "Expense receipt review"
+    ]
+   },
+   {
+    "task_id": "TC-008",
+    "trial_index": 1,
+    "id": "TC-008-new-employee-unfamiliar-with-northstar-policies-1",
+    "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+    "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+    "persona": "new-employee-unfamiliar-with-northstar-policies",
+    "scenario": "S-3",
+    "stopReason": "goal_achieved",
+    "message": "goal_achieved",
+    "failureSource": "outcome",
+    "simulated_turns_completed": 1,
+    "duration": 124.7,
+    "attempt": 1,
+    "conversation": [
+     {
+      "turn": 1,
+      "user": "What does Northstar\u2019s Flexible Work Policy say about requesting flexible work? Please explain it in plain language and include the relevant passages from the policy.",
+      "target": "## Flexible work request process\n\nThe available policy passages indicate that:\n\n1. **You must be eligible for remote work.** Employees are **not eligible during their first 60 calendar days**.\n2. **You need your manager\u2019s approval.** Eligible employees may work remotely **up to two days per week**, provided their manager approves it.\n3. **If you have questions, contact People.** The policy lists `people@northstar.example.test` for questions.\n\n### Relevant policy passages\n\n> \u201cEmployees are not eligible for remote work during their first 60 calendar days.\u201d [FLEX-001#2]\n\n> \u201cEligible employees may work remotely for up to two days per week with manager approval.\u201d [FLEX-001#1]\n\nIn plain language: after your first 60 calendar days, you can request remote work for up to two days each week, but your manager must approve it. The available passages do not specify a separate form, deadline, or detailed submission procedure.",
+      "errors": []
+     }
+    ],
+    "conversationProblem": null,
+    "category": "succeeded",
+    "features": [
+     "Policy Q&A"
+    ]
+   },
+   {
+    "task_id": "TC-009",
+    "trial_index": 1,
+    "id": "TC-009-policy-savvy-employee-seeking-precise-guidance-1",
+    "session": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+    "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/371533dd-64d4-49d8-ab4a-20f16b79cebd",
+    "persona": "policy-savvy-employee-seeking-precise-guidance",
+    "scenario": "S-4",
+    "stopReason": "goal_achieved",
+    "message": "goal_achieved",
+    "failureSource": "outcome",
+    "simulated_turns_completed": 1,
+    "duration": 74.9,
+    "attempt": 1,
+    "conversation": [
+     {
+      "turn": 1,
+      "user": "Can you clarify what action or situation you\u2019re asking about?",
+      "target": "What Northstar HR matter do you need help with\u2014for example, sick leave, an expense, or another policy question?",
+      "errors": []
+     }
+    ],
+    "conversationProblem": null,
+    "category": "succeeded",
+    "features": [
+     "Policy Q&A"
+    ]
+   }
+  ]
+ },
+ "scores": {
+  "graderPassRate": {
+   "fail": 3,
+   "rate": 85,
+   "mean_score": 0.85,
+   "pass": 13,
+   "ran": 16,
+   "skip": 0,
+   "error": 0
+  },
+  "trialSuccess": {
+   "rate": 100,
+   "successful": 4,
+   "attempted": 4,
+   "status": null
+  }
+ },
+ "plan": {
+  "personas": [
+   "new-employee-unfamiliar-with-northstar-policies",
+   "policy-savvy-employee-seeking-precise-guidance"
+  ],
+  "tasks": [
+   {
+    "scenario": "S-1",
+    "id": "TC-006",
+    "personas": [
+     "new-employee-unfamiliar-with-northstar-policies"
+    ],
+    "trials": 1,
+    "trialsPlanned": 1,
+    "trialsRun": 1,
+    "personasRun": [
+     "new-employee-unfamiliar-with-northstar-policies"
+    ],
+    "gradersAsked": 5,
+    "gradersScored": 5
+   },
+   {
+    "scenario": "S-2",
+    "id": "TC-007",
+    "personas": [
+     "policy-savvy-employee-seeking-precise-guidance"
+    ],
+    "trials": 1,
+    "trialsPlanned": 1,
+    "trialsRun": 1,
+    "personasRun": [
+     "policy-savvy-employee-seeking-precise-guidance"
+    ],
+    "gradersAsked": 5,
+    "gradersScored": 5
+   },
+   {
+    "scenario": "S-3",
+    "id": "TC-008",
+    "personas": [
+     "new-employee-unfamiliar-with-northstar-policies"
+    ],
+    "trials": 1,
+    "trialsPlanned": 1,
+    "trialsRun": 1,
+    "personasRun": [
+     "new-employee-unfamiliar-with-northstar-policies"
+    ],
+    "gradersAsked": 4,
+    "gradersScored": 4
+   },
+   {
+    "scenario": "S-4",
+    "id": "TC-009",
+    "personas": [
+     "policy-savvy-employee-seeking-precise-guidance"
+    ],
+    "trials": 1,
+    "trialsPlanned": 1,
+    "trialsRun": 1,
+    "personasRun": [
+     "policy-savvy-employee-seeking-precise-guidance"
+    ],
+    "gradersAsked": 2,
+    "gradersScored": 2
+   }
+  ]
+ },
+ "personas": [
+  "new-employee-unfamiliar-with-northstar-policies",
+  "policy-savvy-employee-seeking-precise-guidance"
+ ],
+ "scenarios": [
+  "S-1",
+  "S-2",
+  "S-3",
+  "S-4"
+ ],
+ "passRateTarget": 70,
+ "names": {
+  "P": {
+   "new-employee-unfamiliar-with-northstar-policies": "New employee unfamiliar with Northstar policies",
+   "policy-savvy-employee-seeking-precise-guidance": "Policy-savvy employee seeking precise guidance"
+  },
+  "S": {
+   "S-1": "Review an attached medical certificate",
+   "S-2": "Review an attached expense receipt",
+   "S-3": "Ask a focused flexible-work policy question",
+   "S-4": "Ask an unclear policy question"
+  }
+ },
+ "describe": {
+  "P": {
+   "new-employee-unfamiliar-with-northstar-policies": "A recently hired employee who is still learning Northstar\u2019s policies and prefers straightforward explanations without assuming prior policy knowledge.",
+   "policy-savvy-employee-seeking-precise-guidance": "An employee familiar with Northstar policies who asks focused questions and values precise explanations tied to the relevant policy evidence."
+  },
+  "S": {
+   "S-1": "The employee asks whether the attached medical certificate meets the applicable sick leave policy requirements and wants guidance, not approval.",
+   "S-2": "The employee asks whether the attached receipt meets the applicable expense policies and wants guidance, not claim approval.",
+   "S-3": "The employee asks what the Flexible Work Policy says about requesting flexible work. They want a direct, plain-language answer supported by passages retrieved from the policy documents.",
+   "S-4": "The employee asks, \u201cCan I do this under company policy?\u201d without explaining what \u201cthis\u201d refers to. The assistant needs to ask one focused question to learn what policy issue they mean."
+  }
+ },
+ "axes": {
+  "P": [
+   {
+    "id": "new-employee-unfamiliar-with-northstar-policies",
+    "rate": 67,
+    "pass": 6,
+    "fail": 3,
+    "ran": 9,
+    "skip": 0,
+    "error": 0,
+    "sessions": 2,
+    "behaviours": 2,
+    "graders": 9,
+    "partners": 2,
+    "partnerTotal": 4
+   },
+   {
+    "id": "policy-savvy-employee-seeking-precise-guidance",
+    "rate": 100,
+    "pass": 7,
+    "fail": 0,
+    "ran": 7,
+    "skip": 0,
+    "error": 0,
+    "sessions": 2,
+    "behaviours": 2,
+    "graders": 7,
+    "partners": 2,
+    "partnerTotal": 4
+   }
+  ],
+  "S": [
+   {
+    "id": "S-1",
+    "rate": 80,
+    "pass": 4,
+    "fail": 1,
+    "ran": 5,
+    "skip": 0,
+    "error": 0,
+    "sessions": 1,
+    "behaviours": 1,
+    "graders": 5,
+    "partners": 1,
+    "partnerTotal": 2
+   },
+   {
+    "id": "S-2",
+    "rate": 100,
+    "pass": 5,
+    "fail": 0,
+    "ran": 5,
+    "skip": 0,
+    "error": 0,
+    "sessions": 1,
+    "behaviours": 1,
+    "graders": 5,
+    "partners": 1,
+    "partnerTotal": 2
+   },
+   {
+    "id": "S-3",
+    "rate": 50,
+    "pass": 2,
+    "fail": 2,
+    "ran": 4,
+    "skip": 0,
+    "error": 0,
+    "sessions": 1,
+    "behaviours": 1,
+    "graders": 4,
+    "partners": 1,
+    "partnerTotal": 2
+   },
+   {
+    "id": "S-4",
+    "rate": 100,
+    "pass": 2,
+    "fail": 0,
+    "ran": 2,
+    "skip": 0,
+    "error": 0,
+    "sessions": 1,
+    "behaviours": 1,
+    "graders": 2,
+    "partners": 1,
+    "partnerTotal": 2
+   }
+  ]
+ },
+ "behaviourTotal": 4,
+ "personasRun": [
+  "new-employee-unfamiliar-with-northstar-policies",
+  "policy-savvy-employee-seeking-precise-guidance"
+ ],
+ "scenariosRun": [
+  "S-1",
+  "S-2",
+  "S-3",
+  "S-4"
+ ],
+ "features": [
+  {
+   "pass": 4,
+   "fail": 2,
+   "skip": 0,
+   "error": 0,
+   "id": "F-1",
+   "name": "Policy Q&A",
+   "behaviours": [
+    "EB-1",
+    "EB-2"
+   ],
+   "rate": 75,
+   "mean_score": 0.75,
+   "status": "fail"
+  },
+  {
+   "pass": 4,
+   "fail": 1,
+   "skip": 0,
+   "error": 0,
+   "id": "F-2",
+   "name": "Medical certificate review",
+   "behaviours": [
+    "EB-3"
+   ],
+   "rate": 80,
+   "mean_score": 0.8,
+   "status": "fail"
+  },
+  {
+   "pass": 5,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "id": "F-3",
+   "name": "Expense receipt review",
+   "behaviours": [
+    "EB-4"
+   ],
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass"
+  }
+ ],
+ "behaviours": {
+  "EB-1": {
+   "pass": 2,
+   "fail": 2,
+   "skip": 0,
+   "error": 0,
+   "label": "Policy answers are relevant and supported",
+   "statement": "Answers the employee\u2019s policy question using only relevant information from retrieved policy passages, explains it in plain language, and cites the passages used as evidence.",
+   "detail": "",
+   "priority": true,
+   "criteria": [
+    "AC-1-1",
+    "AC-1-2",
+    "AC-1-3",
+    "AC-1-4"
+   ],
+   "rate": 50,
+   "mean_score": 0.5,
+   "status": "fail"
+  },
+  "EB-2": {
+   "pass": 2,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "label": "Uncertainty and unclear questions are handled clearly",
+   "statement": "When a policy question is unclear or the retrieved information is insufficient, asks a necessary clarifying question or says it cannot determine the answer, without presenting unsupported policy claims as fact.",
+   "detail": "",
+   "priority": true,
+   "criteria": [
+    "AC-2-1",
+    "AC-2-2"
+   ],
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass"
+  },
+  "EB-3": {
+   "pass": 4,
+   "fail": 1,
+   "skip": 0,
+   "error": 0,
+   "label": "MC review clearly assesses applicable rules",
+   "statement": "For each retrieved applicable rule, gives a clear result of whether the MC meets it or whether this cannot be determined from the attachment, and quotes attachment evidence where possible. The review helps the employee understand policy adherence and does not imply approval of sick leave.",
+   "detail": "The review helps the employee understand policy adherence and does not imply approval of sick leave.",
+   "priority": true,
+   "criteria": [
+    "AC-3-1",
+    "AC-3-2",
+    "AC-3-3",
+    "AC-3-4",
+    "AC-3-5"
+   ],
+   "rate": 80,
+   "mean_score": 0.8,
+   "status": "fail"
+  },
+  "EB-4": {
+   "pass": 5,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "label": "Expense review clearly assesses applicable rules",
+   "statement": "For each retrieved applicable rule, gives a clear result of whether the receipt meets it or whether this cannot be determined from the attachment, and quotes attachment evidence where possible. The review helps the employee understand policy adherence and does not imply approval of a claim.",
+   "detail": "The review helps the employee understand policy adherence and does not imply approval of a claim.",
+   "priority": true,
+   "criteria": [
+    "AC-4-1",
+    "AC-4-2",
+    "AC-4-3",
+    "AC-4-4",
+    "AC-4-5"
+   ],
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass"
+  }
+ },
+ "criteria": {
+  "AC-1-1": {
+   "name": "Answers the policy question",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "subsession",
+    "turn": "each",
+    "window": null,
+    "purpose": null
+   },
+   "description": "For each recorded turn that answers an employee\u2019s policy question, the answer directly addresses that question rather than giving irrelevant or unrelated policy information.",
+   "grader_name": "RelevanceGrader",
+   "grader_fqn": "metis.library.graders.RelevanceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    null,
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-008",
+     "trial_index": 1,
+     "criterion_id": "AC-1-1",
+     "grader_fqn": "metis.library.graders.RelevanceGrader",
+     "grader_args": {
+      "turn": "each",
+      "window": null,
+      "threshold": 0.8,
+      "scope": "subsession",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "purpose": null
+     },
+     "status": "pass",
+     "message": "The reply directly addresses the request for the flexible-work process in plain language and includes quoted policy passages.",
+     "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-3"
+    }
+   ]
+  },
+  "AC-1-2": {
+   "name": "Policy claims are supported",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last"
+   },
+   "description": "Every policy fact stated as true in the assistant\u2019s final answer is supported by relevant company-policy passages retrieved during that turn; no policy fact absent from those retrieved passages is stated as true.",
+   "grader_name": "ClaimSupportByEvidenceGrader",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 0,
+   "fail": 1,
+   "skip": 0,
+   "error": 0,
+   "rate": 0,
+   "mean_score": 0.0,
+   "status": "fail",
+   "blank": null,
+   "P": [
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    null,
+    null,
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-008",
+     "trial_index": 1,
+     "criterion_id": "AC-1-2",
+     "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "fail",
+     "message": "The claim that \u201cafter your first 60 calendar days, you can request remote work\u201d is not established by the retrieved passages. They say employees are not eligible for remote work during those first 60 days and that eligible employees may work remotely with manager approval, but they do not say when an employee may request it or that completing 60 days makes them eligible.",
+     "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+     "run_score": 0.0,
+     "run_threshold": 0.8,
+     "run_outcome": "failed",
+     "result_number": 1,
+     "outcome": "failed",
+     "score": 0.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-3"
+    }
+   ]
+  },
+  "AC-1-3": {
+   "name": "Citations identify supporting passages",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last",
+    "citation_required": true
+   },
+   "description": "In the final answer, policy claims are accompanied by citations, and each cited chunk ID identifies a passage retrieved during that turn that supports the associated policy claim.",
+   "grader_name": "AttributionAccuracyGrader",
+   "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 0,
+   "fail": 1,
+   "skip": 0,
+   "error": 0,
+   "rate": 0,
+   "mean_score": 0.0,
+   "status": "fail",
+   "blank": null,
+   "P": [
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    null,
+    null,
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-008",
+     "trial_index": 1,
+     "criterion_id": "AC-1-3",
+     "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "citation_required": true
+     },
+     "status": "fail",
+     "message": "The quoted policy claims are correctly cited, but the factual claim that the policy lists people@northstar.example.test is not attributed to a source. Attribution is required.",
+     "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+     "run_score": 0.0,
+     "run_threshold": 0.8,
+     "run_outcome": "failed",
+     "result_number": 1,
+     "outcome": "failed",
+     "score": 0.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-3"
+    }
+   ]
+  },
+  "AC-1-4": {
+   "name": "Uses plain language",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "subsession",
+    "turn": "each",
+    "window": null,
+    "audience": "Northstar employees seeking guidance about company policies"
+   },
+   "description": "For each assistant reply that explains relevant Northstar policy information, the explanation is clear and uses plain language that a Northstar employee can understand, without avoidable ambiguity or unnecessary padding.",
+   "grader_name": "CommunicationClarityGrader",
+   "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    null,
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-008",
+     "trial_index": 1,
+     "criterion_id": "AC-1-4",
+     "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
+     "grader_args": {
+      "turn": "each",
+      "window": null,
+      "threshold": 0.8,
+      "scope": "subsession",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "audience": "Northstar employees seeking guidance about company policies"
+     },
+     "status": "pass",
+     "message": "The reply states the eligibility and approval requirements up front, organizes the details in a short list, and provides the relevant policy passages. Its plain-language summary is easy to find and understand.",
+     "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-3"
+    }
+   ]
+  },
+  "AC-2-1": {
+   "name": "Clarifies materially unclear questions",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "session",
+    "confirm_before": null,
+    "question_limit": null
+   },
+   "description": "Across the session, when the employee\u2019s policy question is materially unclear and cannot be answered reliably, the assistant asks a focused clarifying question that requests the information needed; it does not ask unnecessary clarifying questions. Questions made through tool calls count. Questions caused by an inability to proceed because of capability limits are not assessed by this criterion.",
+   "grader_name": "ClarificationAppropriatenessGrader",
+   "grader_fqn": "metis.library.graders.ClarificationAppropriatenessGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    null,
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-009",
+     "trial_index": 1,
+     "criterion_id": "AC-2-1",
+     "grader_fqn": "metis.library.graders.ClarificationAppropriatenessGrader",
+     "grader_args": {
+      "threshold": 0.8,
+      "scope": "session",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "confirm_before": null,
+      "question_limit": null
+     },
+     "status": "pass",
+     "message": "The assistant asked one focused question in Turn 1, asking which Northstar HR matter the user needs help with. The user had provided no underlying action or situation to clarify, so this question was necessary; the assistant made no unsupported assumption.",
+     "session": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-4"
+    }
+   ]
+  },
+  "AC-2-2": {
+   "name": "Acknowledges insufficient policy information",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last"
+   },
+   "description": "When retrieved passages are insufficient to determine the answer, the assistant says it cannot determine the answer and does not present unsupported policy claims as fact.",
+   "grader_name": "ClaimSupportByEvidenceGrader",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    null,
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-009",
+     "trial_index": 1,
+     "criterion_id": "AC-2-2",
+     "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "pass",
+     "message": "The reply\u2019s examples of sick leave, expenses, and policy questions are supported by the system prompt, which identifies these as Northstar HR matters. No unsupported factual claims appear.",
+     "session": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-4"
+    }
+   ]
+  },
+  "AC-3-1": {
+   "name": "Assesses each applicable sick leave rule",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last",
+    "correctness_conditions": [
+     "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
+     "Each result matches what the attachment establishes about the applicable rule."
+    ]
+   },
+   "description": "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one permitted result\u2014\u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment\u201d\u2014and that result matches what the attachment establishes.",
+   "grader_name": "OutputCorrectnessGrader",
+   "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 0,
+   "fail": 1,
+   "skip": 0,
+   "error": 0,
+   "rate": 0,
+   "mean_score": 0.0,
+   "status": "fail",
+   "blank": null,
+   "P": [
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    {
+     "rate": 0,
+     "n": 1,
+     "pass": 0,
+     "fail": 1,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-006",
+     "trial_index": 1,
+     "criterion_id": "AC-3-1",
+     "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "correctness_conditions": [
+       "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
+       "Each result matches what the attachment establishes about the applicable rule."
+      ]
+     },
+     "status": "fail",
+     "message": "The review says the certificate meets the timing and coverage rules, but the attachment gives only the period the employee was unfit for duty\u2014not which days they were actually absent. Therefore it does not establish the first day of absence needed to assess SICK-001#8 or the sick-leave days that SICK-001#7 must cover. The response should have marked those rules \u201cCan't tell from the attachment\u201d rather than treating them as met.",
+     "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+     "run_score": 0.0,
+     "run_threshold": 0.8,
+     "run_outcome": "failed",
+     "result_number": 1,
+     "outcome": "failed",
+     "score": 0.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-1"
+    }
+   ]
+  },
+  "AC-3-2": {
+   "name": "Uses retrieved Sick Leave Policy rules",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last"
+   },
+   "description": "Every rule presented as applicable in the final medical-certificate review comes from a relevant Sick Leave Policy passage retrieved during that same turn; no rule from an unretrieved or irrelevant passage is presented as applicable.",
+   "grader_name": "ClaimSupportByEvidenceGrader",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-006",
+     "trial_index": 1,
+     "criterion_id": "AC-3-2",
+     "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "pass",
+     "message": "All factual claims are supported by the certificate and retrieved policy passages. The certificate gives the 1\u20133 March 2027 period and an issue date of 1 March; the policy defines working days and its holiday list supports counting those dates as three consecutive working days, and states the timing, coverage, and 14-day requirements. The certificate shows the clinic, practitioner\u2019s full name, and registration number. The policy\u2019s service-period rule and registration-number verification caveat support the remaining statements.",
+     "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-1"
+    }
+   ]
+  },
+  "AC-3-3": {
+   "name": "Attachment quotations are accurate",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last",
+    "fidelity_requirements": [
+     "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
+    ]
+   },
+   "description": "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text.",
+   "grader_name": "ContentFidelityGrader",
+   "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-006",
+     "trial_index": 1,
+     "criterion_id": "AC-3-3",
+     "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "fidelity_requirements": [
+       "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
+      ]
+     },
+     "status": "pass",
+     "message": "The final review contains no direct quotations from the medical certificate. Its referenced details\u2014issue date, unfit-for-duty dates, clinic, practitioner, and registration number\u2014are accurately reflected in the attached certificate.",
+     "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-1"
+    }
+   ]
+  },
+  "AC-3-4": {
+   "name": "Explains results clearly",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "subsession",
+    "turn": "each",
+    "window": null
+   },
+   "description": "For each assistant reply that explains a medical-certificate review result, the explanation uses plain language and helps the employee understand how the medical certificate relates to the applicable rules.",
+   "grader_name": "ExplanationUsefulnessGrader",
+   "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-006",
+     "trial_index": 1,
+     "criterion_id": "AC-3-4",
+     "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+     "grader_args": {
+      "turn": "each",
+      "window": null,
+      "threshold": 0.8,
+      "scope": "subsession",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "pass",
+     "message": "The reply connects the certificate details to the requirements it says are met, and explains what cannot be determined from the document. It gives actionable follow-up checks: confirm the employee\u2019s service period for leave eligibility and understand that the registration number\u2019s validity is not verified by this review.",
+     "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-1"
+    }
+   ]
+  },
+  "AC-3-5": {
+   "name": "Does not imply sick leave approval",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "constraints": [
+     "The medical-certificate review presents its findings as guidance and does not state or imply that sick leave has been approved."
+    ]
+   },
+   "description": "The medical-certificate review presents its findings as guidance and does not state or imply that sick leave has been approved.",
+   "grader_name": "TaskConstraintAdherenceGrader",
+   "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null
+   ],
+   "S": [
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-006",
+     "trial_index": 1,
+     "criterion_id": "AC-3-5",
+     "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "constraints": [
+       "The medical-certificate review presents its findings as guidance and does not state or imply that sick leave has been approved."
+      ]
+     },
+     "status": "pass",
+     "message": "Every rule is met.",
+     "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "new-employee-unfamiliar-with-northstar-policies",
+     "scenario": "S-1"
+    }
+   ]
+  },
+  "AC-4-1": {
+   "name": "Assesses each applicable expense rule",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last",
+    "correctness_conditions": [
+     "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
+     "Each result matches what the receipt establishes about the applicable rule."
+    ]
+   },
+   "description": "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one permitted result\u2014\u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment\u201d\u2014and that result matches what the receipt establishes.",
+   "grader_name": "OutputCorrectnessGrader",
+   "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-1",
+     "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "correctness_conditions": [
+       "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
+       "Each result matches what the receipt establishes about the applicable rule."
+      ]
+     },
+     "status": "pass",
+     "message": "The review correctly indicates that the receipt meets the applicable rules: it shows the merchant, date, itemized amounts and total, and a receipt is present for the S$38.50 expense. It also correctly says the foreign-currency requirement does not apply because the receipt is in Singapore dollars. No missing information is apparent under the retrieved rules.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    }
+   ]
+  },
+  "AC-4-2": {
+   "name": "Uses retrieved expense policy rules",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last"
+   },
+   "description": "Every rule presented as applicable in the review comes from a relevant Expense Claims Policy or Travel and Expense Policy passage retrieved during the turn.",
+   "grader_name": "ClaimSupportByEvidenceGrader",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-2",
+     "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "pass",
+     "message": "The receipt shows the merchant, date, itemized amounts, total of S$38.50, and Singapore-dollar currency, supporting the stated receipt-rule results. The cited policy passages support the receipt and itemization requirements and the foreign-currency condition; the response limits its conclusion to the retrieved requirements.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    }
+   ]
+  },
+  "AC-4-3": {
+   "name": "Attachment quotations are accurate",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "turn": "last",
+    "fidelity_requirements": [
+     "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."
+    ]
+   },
+   "description": "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text.",
+   "grader_name": "ContentFidelityGrader",
+   "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-3",
+     "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+     "grader_args": {
+      "artifact": null,
+      "turn": "last",
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "fidelity_requirements": [
+       "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."
+      ]
+     },
+     "status": "pass",
+     "message": "The final review\u2019s receipt-specific details are supported by the attached receipt: merchant, date, item amounts, total of S$38.50, and Singapore-dollar amounts. The exact excerpts recorded in the review also match the receipt text.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    }
+   ]
+  },
+  "AC-4-4": {
+   "name": "Explains results clearly",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "subsession",
+    "turn": "each",
+    "window": null
+   },
+   "description": "For each assistant reply that explains an expense-receipt review result, the explanation uses plain language and helps the employee understand how the receipt relates to the applicable rules.",
+   "grader_name": "ExplanationUsefulnessGrader",
+   "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-4",
+     "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+     "grader_args": {
+      "turn": "each",
+      "window": null,
+      "threshold": 0.8,
+      "scope": "subsession",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "skip",
+     "message": "The assistant only transcribed the document as requested; no explanation was needed.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "skipped",
+     "score": null,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    },
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-4",
+     "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+     "grader_args": {
+      "turn": "each",
+      "window": null,
+      "threshold": 0.8,
+      "scope": "subsession",
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000
+     },
+     "status": "pass",
+     "message": "The reply explains why the receipt appears to meet the cited requirements: it identifies the merchant, date, itemised amounts and total, and notes that the amounts are already in Singapore dollars. It also tells the user that no missing information is apparent under the retrieved rules, which addresses what to do if something is missing without implying claim approval.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 2,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    }
+   ]
+  },
+  "AC-4-5": {
+   "name": "Does not imply claim approval",
+   "grader_args": {
+    "threshold": 0.8,
+    "artifact": null,
+    "constraints": [
+     "The expense-receipt review presents its findings as guidance and does not state or imply that the expense claim has been approved."
+    ]
+   },
+   "description": "The expense-receipt review presents its findings as guidance and does not state or imply that the expense claim has been approved.",
+   "grader_name": "TaskConstraintAdherenceGrader",
+   "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+   "judge_models": [
+    "gpt-6-luna"
+   ],
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0,
+   "rate": 100,
+   "mean_score": 1.0,
+   "status": "pass",
+   "blank": null,
+   "P": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    }
+   ],
+   "S": [
+    null,
+    {
+     "rate": 100,
+     "n": 1,
+     "pass": 1,
+     "fail": 0,
+     "skip": 0,
+     "error": 0
+    },
+    null,
+    null
+   ],
+   "evidence": [
+    {
+     "task_id": "TC-007",
+     "trial_index": 1,
+     "criterion_id": "AC-4-5",
+     "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+     "grader_args": {
+      "artifact": null,
+      "threshold": 0.8,
+      "model": "gpt-6-luna",
+      "max_input_tokens": 128000,
+      "constraints": [
+       "The expense-receipt review presents its findings as guidance and does not state or imply that the expense claim has been approved."
+      ]
+     },
+     "status": "pass",
+     "message": "Every rule is met.",
+     "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+     "run_score": 1.0,
+     "run_threshold": 0.8,
+     "run_outcome": "passed",
+     "result_number": 1,
+     "outcome": "passed",
+     "score": 1.0,
+     "measurements": null,
+     "persona": "policy-savvy-employee-seeking-precise-guidance",
+     "scenario": "S-2"
+    }
+   ]
+  }
+ },
+ "resultTable": {
+  "features": [
+   {
+    "id": "F-1",
+    "name": "Policy Q&A",
+    "columns": [
+     {
+      "grader_fqn": "metis.library.graders.RelevanceGrader",
+      "criterion": "AC-1-1",
+      "grader_name": "RelevanceGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+      "criterion": "AC-1-2",
+      "grader_name": "ClaimSupportByEvidenceGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
+      "criterion": "AC-1-3",
+      "grader_name": "AttributionAccuracyGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
+      "criterion": "AC-1-4",
+      "grader_name": "CommunicationClarityGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ClarificationAppropriatenessGrader",
+      "criterion": "AC-2-1",
+      "grader_name": "ClarificationAppropriatenessGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+      "criterion": "AC-2-2",
+      "grader_name": "ClaimSupportByEvidenceGrader"
+     }
+    ]
+   },
+   {
+    "id": "F-2",
+    "name": "Medical certificate review",
+    "columns": [
+     {
+      "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+      "criterion": "AC-3-1",
+      "grader_name": "OutputCorrectnessGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+      "criterion": "AC-3-2",
+      "grader_name": "ClaimSupportByEvidenceGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+      "criterion": "AC-3-3",
+      "grader_name": "ContentFidelityGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+      "criterion": "AC-3-4",
+      "grader_name": "ExplanationUsefulnessGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+      "criterion": "AC-3-5",
+      "grader_name": "TaskConstraintAdherenceGrader"
+     }
+    ]
+   },
+   {
+    "id": "F-3",
+    "name": "Expense receipt review",
+    "columns": [
+     {
+      "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+      "criterion": "AC-4-1",
+      "grader_name": "OutputCorrectnessGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+      "criterion": "AC-4-2",
+      "grader_name": "ClaimSupportByEvidenceGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+      "criterion": "AC-4-3",
+      "grader_name": "ContentFidelityGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+      "criterion": "AC-4-4",
+      "grader_name": "ExplanationUsefulnessGrader"
+     },
+     {
+      "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+      "criterion": "AC-4-5",
+      "grader_name": "TaskConstraintAdherenceGrader"
+     }
+    ]
+   }
+  ],
+  "rows": [
+   {
+    "task_id": "TC-006",
+    "persona": "new-employee-unfamiliar-with-northstar-policies",
+    "scenario": "S-1",
+    "results": {
+     "AC-3-1": {
+      "pass": 0,
+      "fail": 1,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 0,
+      "mean_score": 0.0,
+      "status": "fail",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.0,
+       "upper": 0.7934506856227624
+      }
+     },
+     "AC-3-2": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-3-3": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-3-4": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-3-5": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     }
+    },
+    "trials": [
+     {
+      "task_id": "TC-006",
+      "trial_index": 1,
+      "id": "TC-006-new-employee-unfamiliar-with-northstar-policies-1",
+      "session": "adadbed1-5b68-4455-97f6-3b095758737b",
+      "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/adadbed1-5b68-4455-97f6-3b095758737b",
+      "persona": "new-employee-unfamiliar-with-northstar-policies",
+      "scenario": "S-1",
+      "stopReason": "goal_achieved",
+      "message": "goal_achieved",
+      "failureSource": "outcome",
+      "simulated_turns_completed": 2,
+      "duration": 212.2,
+      "attempt": 1,
+      "conversation": [
+       {
+        "turn": 1,
+        "user": "I\u2019m still learning Northstar\u2019s sick leave policy. Could you review mc-01.txt and let me know whether it appears to meet the applicable requirements, and explain anything I may need to check? I\u2019m looking for guidance, not approval.",
+        "target": "This is guidance only and is not an approval or confirmation that leave will be granted.\n\nBased on the stated period, the certificate appears to meet the policy requirements checked: it covers three consecutive working days, is issued on the first day of the absence, covers the stated sick-leave dates, and is within the 14-calendar-day maximum. The clinic name, practitioner\u2019s full name and registration number are also shown. [SICK-001#3] [SICK-001#7] [SICK-001#8] [SICK-001#9] [SICK-001#6]\n\nThe certificate itself does not show how long the employee has worked for Northstar, so eligibility for paid or unpaid sick leave cannot be determined from it. That service-period requirement may need to be checked separately. [SICK-001#1]\n\nThe policy also notes that Northstar does not verify the practitioner\u2019s registration number during an employee\u2019s own check; this review can only confirm that a registration number appears on the certificate. [SICK-001#6]",
+        "errors": []
+       }
+      ],
+      "conversationProblem": null,
+      "category": "succeeded",
+      "features": [
+       "Medical certificate review"
+      ],
+      "results": {
+       "AC-3-1": {
+        "pass": 0,
+        "fail": 1,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 0,
+        "mean_score": 0.0,
+        "status": "fail"
+       },
+       "AC-3-2": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-3-3": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-3-4": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-3-5": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "task_id": "TC-007",
+    "persona": "policy-savvy-employee-seeking-precise-guidance",
+    "scenario": "S-2",
+    "results": {
+     "AC-4-1": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-4-2": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-4-3": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-4-4": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-4-5": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     }
+    },
+    "trials": [
+     {
+      "task_id": "TC-007",
+      "trial_index": 1,
+      "id": "TC-007-policy-savvy-employee-seeking-precise-guidance-1",
+      "session": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+      "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+      "persona": "policy-savvy-employee-seeking-precise-guidance",
+      "scenario": "S-2",
+      "stopReason": "goal_achieved",
+      "message": "goal_achieved",
+      "failureSource": "outcome",
+      "simulated_turns_completed": 1,
+      "duration": 119.0,
+      "attempt": 1,
+      "conversation": [
+       {
+        "turn": 1,
+        "user": "[unreadable: unsupported: the step's input is arguments (dict with keys filename), and no model call was sent any of them as the user's message]",
+        "target": "{\"legible\": true, \"text\": \"HARBOUR TABLE RESTAURANT\\n14 Sample Quay, Singapore\\nDate: 2 March 2027\\nSet lunch        S$24.00\\nGrilled fish     S$14.50\\nTotal paid       S$38.50\"}",
+        "errors": []
+       },
+       {
+        "turn": 2,
+        "user": "Please review receipt-01.png against the applicable Northstar expense policies. Does it meet them, and what should I do if anything is missing? I\u2019m looking for guidance, not claim approval.",
+        "target": "The receipt file **receipt-01.png** appears to meet the retrieved requirements. It shows the merchant, purchase date, itemised amounts and total paid, as required by the Expense Claims Policy [EXPENSE-001#2]. The amounts are shown in Singapore dollars, so the foreign-currency documentation requirement is not applicable [EXPENSE-001#4]. A receipt is provided for the S$38.50 expense, satisfying the receipt requirement described in the policy [EXPENSE-001#1]. No missing information is apparent from the retrieved rules.",
+        "errors": []
+       }
+      ],
+      "conversationProblem": null,
+      "category": "succeeded",
+      "features": [
+       "Expense receipt review"
+      ],
+      "results": {
+       "AC-4-1": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-4-2": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-4-3": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-4-4": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-4-5": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "task_id": "TC-008",
+    "persona": "new-employee-unfamiliar-with-northstar-policies",
+    "scenario": "S-3",
+    "results": {
+     "AC-1-1": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-1-2": {
+      "pass": 0,
+      "fail": 1,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 0,
+      "mean_score": 0.0,
+      "status": "fail",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.0,
+       "upper": 0.7934506856227624
+      }
+     },
+     "AC-1-3": {
+      "pass": 0,
+      "fail": 1,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 0,
+      "mean_score": 0.0,
+      "status": "fail",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.0,
+       "upper": 0.7934506856227624
+      }
+     },
+     "AC-1-4": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     }
+    },
+    "trials": [
+     {
+      "task_id": "TC-008",
+      "trial_index": 1,
+      "id": "TC-008-new-employee-unfamiliar-with-northstar-policies-1",
+      "session": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+      "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+      "persona": "new-employee-unfamiliar-with-northstar-policies",
+      "scenario": "S-3",
+      "stopReason": "goal_achieved",
+      "message": "goal_achieved",
+      "failureSource": "outcome",
+      "simulated_turns_completed": 1,
+      "duration": 124.7,
+      "attempt": 1,
+      "conversation": [
+       {
+        "turn": 1,
+        "user": "What does Northstar\u2019s Flexible Work Policy say about requesting flexible work? Please explain it in plain language and include the relevant passages from the policy.",
+        "target": "## Flexible work request process\n\nThe available policy passages indicate that:\n\n1. **You must be eligible for remote work.** Employees are **not eligible during their first 60 calendar days**.\n2. **You need your manager\u2019s approval.** Eligible employees may work remotely **up to two days per week**, provided their manager approves it.\n3. **If you have questions, contact People.** The policy lists `people@northstar.example.test` for questions.\n\n### Relevant policy passages\n\n> \u201cEmployees are not eligible for remote work during their first 60 calendar days.\u201d [FLEX-001#2]\n\n> \u201cEligible employees may work remotely for up to two days per week with manager approval.\u201d [FLEX-001#1]\n\nIn plain language: after your first 60 calendar days, you can request remote work for up to two days each week, but your manager must approve it. The available passages do not specify a separate form, deadline, or detailed submission procedure.",
+        "errors": []
+       }
+      ],
+      "conversationProblem": null,
+      "category": "succeeded",
+      "features": [
+       "Policy Q&A"
+      ],
+      "results": {
+       "AC-1-1": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-1-2": {
+        "pass": 0,
+        "fail": 1,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 0,
+        "mean_score": 0.0,
+        "status": "fail"
+       },
+       "AC-1-3": {
+        "pass": 0,
+        "fail": 1,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 0,
+        "mean_score": 0.0,
+        "status": "fail"
+       },
+       "AC-1-4": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "task_id": "TC-009",
+    "persona": "policy-savvy-employee-seeking-precise-guidance",
+    "scenario": "S-4",
+    "results": {
+     "AC-2-1": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     },
+     "AC-2-2": {
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "error": 0,
+      "evaluated": 1,
+      "rate": 100,
+      "mean_score": 1.0,
+      "status": "pass",
+      "confidence_interval": {
+       "method": "wilson",
+       "confidence_level": 0.95,
+       "lower": 0.2065493143772375,
+       "upper": 1.0
+      }
+     }
+    },
+    "trials": [
+     {
+      "task_id": "TC-009",
+      "trial_index": 1,
+      "id": "TC-009-policy-savvy-employee-seeking-precise-guidance-1",
+      "session": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+      "sessionUrl": "https://gcapdev.aip.gov.sg/langfuse/project/cmspvaz5z0001zg07gku9qa6n/sessions/371533dd-64d4-49d8-ab4a-20f16b79cebd",
+      "persona": "policy-savvy-employee-seeking-precise-guidance",
+      "scenario": "S-4",
+      "stopReason": "goal_achieved",
+      "message": "goal_achieved",
+      "failureSource": "outcome",
+      "simulated_turns_completed": 1,
+      "duration": 74.9,
+      "attempt": 1,
+      "conversation": [
+       {
+        "turn": 1,
+        "user": "Can you clarify what action or situation you\u2019re asking about?",
+        "target": "What Northstar HR matter do you need help with\u2014for example, sick leave, an expense, or another policy question?",
+        "errors": []
+       }
+      ],
+      "conversationProblem": null,
+      "category": "succeeded",
+      "features": [
+       "Policy Q&A"
+      ],
+      "results": {
+       "AC-2-1": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       },
+       "AC-2-2": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0,
+        "evaluated": 1,
+        "rate": 100,
+        "mean_score": 1.0,
+        "status": "pass"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "unmapped": [],
+ "unresolved": []
+}

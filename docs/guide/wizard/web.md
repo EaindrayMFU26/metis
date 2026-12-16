@@ -98,7 +98,7 @@ System, Light, or Dark. With login off, these are at the foot of the rail. With 
 your username at the foot of the rail, and they are on the **Appearance** row of the menu.
 
 A new user account starts with one Target, the demo Target
-**Northstar Policy & Report Assistant**. See [The demo Target](#the-demo-target).
+**Northstar HR Assistant**. See [The demo Target](#the-demo-target).
 
 A Target page has two tabs:
 
@@ -181,7 +181,7 @@ The comparison does not show experiments yet. It says what it will show.
 ### The demo Target
 
 The demo Target shows you a full end-to-end run before you make your own Target. It contains
-one complete run for the Northstar Policy & Report Assistant, the
+one complete run for the Northstar HR Assistant, the
 [agentic-eval toy app](https://github.com/govtech-responsibleai/agentic-eval-toyapp): the
 Interview, the Specification, one finished Experiment and its Report.
 

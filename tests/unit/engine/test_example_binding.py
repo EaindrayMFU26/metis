@@ -12,7 +12,7 @@ from metis.engine.simulation.runners.rules import ToolRefused, check_call
 
 ENGINE = Path(__file__).resolve().parents[3] / "packages" / "engine"
 EXAMPLE = ENGINE / "examples"
-TOY = EXAMPLE / "http-agentic_eval_toyapp-1"
+TOY = EXAMPLE / "http-northstar_hr_assistant-1"
 BINDING = TOY / "toyapp-api.yaml"
 README = ENGINE / "src/metis/engine/simulation/README.md"
 SCHEMA = EXAMPLE.parents[1] / "core" / "schemas" / "target-binding.schema.json"
@@ -25,7 +25,7 @@ def binding(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_the_example_loads_and_expands_its_spec_url(binding) -> None:
-    assert binding.binding.identity.name == "Northstar Policy & Report Assistant"
+    assert binding.binding.identity.name == "Northstar HR Assistant"
     assert binding.spec_url == "http://toyapp.example:8000/openapi.json"
     assert binding.binding.tls_verify is True
     assert binding.binding.auth is None

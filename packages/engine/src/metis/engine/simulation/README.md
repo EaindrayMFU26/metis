@@ -156,14 +156,14 @@ change these:
 - `advice` (`limits`, `notes`) is for the agent only. Code does not check it. Put in it
   what the specification cannot say, such as "the first chat call starts the session".
 
-The example, `packages/engine/examples/http-agentic_eval_toyapp-1/toyapp-api.yaml`:
+The example, `packages/engine/examples/http-northstar_hr_assistant-1/toyapp-api.yaml`:
 
 ```yaml
 # yaml-language-server: $schema=../../../core/schemas/target-binding.schema.json
 # The agentic-eval toy app's REST API, bound to the generic HTTP runner. Its OpenAPI
 # document declares no server URL, so paths are written from the host root.
 schema_version: 1
-identity: {name: Northstar Policy & Report Assistant}
+identity: {name: Northstar HR Assistant}
 transport: http
 spec_url: ${TOYAPP_API_URL}/openapi.json  # TOYAPP_API_URL is the host, e.g. http://127.0.0.1:8000
 # The app has no authentication, so there is no auth block.

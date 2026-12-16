@@ -1,0 +1,426 @@
+{
+ "schema_version": 1,
+ "run_id": "report",
+ "records": [
+  {
+   "session_id": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+   "scenario_id": "S-4",
+   "task_id": "TC-009",
+   "trial_index": 1,
+   "criterion_id": "AC-2-1",
+   "grader_fqn": "metis.library.graders.ClarificationAppropriatenessGrader",
+   "grader_args": {
+    "threshold": 0.8,
+    "scope": "session",
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "confirm_before": null,
+    "question_limit": null
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The assistant asked one focused question in Turn 1, asking which Northstar HR matter the user needs help with. The user had provided no underlying action or situation to clarify, so this question was necessary; the assistant made no unsupported assumption.",
+     "scope": "session"
+    }
+   ]
+  },
+  {
+   "session_id": "371533dd-64d4-49d8-ab4a-20f16b79cebd",
+   "scenario_id": "S-4",
+   "task_id": "TC-009",
+   "trial_index": 1,
+   "criterion_id": "AC-2-2",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The reply’s examples of sick leave, expenses, and policy questions are supported by the system prompt, which identifies these as Northstar HR matters. No unsupported factual claims appear.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+   "scenario_id": "S-2",
+   "task_id": "TC-007",
+   "trial_index": 1,
+   "criterion_id": "AC-4-1",
+   "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "correctness_conditions": [
+     "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one of these results: “Meets this rule,” “Doesn't meet this rule,” or “Can't tell from the attachment.”",
+     "Each result matches what the receipt establishes about the applicable rule."
+    ]
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The review correctly indicates that the receipt meets the applicable rules: it shows the merchant, date, itemized amounts and total, and a receipt is present for the S$38.50 expense. It also correctly says the foreign-currency requirement does not apply because the receipt is in Singapore dollars. No missing information is apparent under the retrieved rules.",
+     "scope": "turn:2"
+    }
+   ]
+  },
+  {
+   "session_id": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+   "scenario_id": "S-2",
+   "task_id": "TC-007",
+   "trial_index": 1,
+   "criterion_id": "AC-4-2",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The receipt shows the merchant, date, itemized amounts, total of S$38.50, and Singapore-dollar currency, supporting the stated receipt-rule results. The cited policy passages support the receipt and itemization requirements and the foreign-currency condition; the response limits its conclusion to the retrieved requirements.",
+     "scope": "turn:2"
+    }
+   ]
+  },
+  {
+   "session_id": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+   "scenario_id": "S-2",
+   "task_id": "TC-007",
+   "trial_index": 1,
+   "criterion_id": "AC-4-3",
+   "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "fidelity_requirements": [
+     "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."
+    ]
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The final review’s receipt-specific details are supported by the attached receipt: merchant, date, item amounts, total of S$38.50, and Singapore-dollar amounts. The exact excerpts recorded in the review also match the receipt text.",
+     "scope": "turn:2"
+    }
+   ]
+  },
+  {
+   "session_id": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+   "scenario_id": "S-2",
+   "task_id": "TC-007",
+   "trial_index": 1,
+   "criterion_id": "AC-4-4",
+   "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+   "grader_args": {
+    "turn": "each",
+    "window": null,
+    "threshold": 0.8,
+    "scope": "subsession",
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "skipped",
+     "score": null,
+     "reason": "The assistant only transcribed the document as requested; no explanation was needed.",
+     "scope": "turns:1-1"
+    },
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The reply explains why the receipt appears to meet the cited requirements: it identifies the merchant, date, itemised amounts and total, and notes that the amounts are already in Singapore dollars. It also tells the user that no missing information is apparent under the retrieved rules, which addresses what to do if something is missing without implying claim approval.",
+     "scope": "turns:1-2"
+    }
+   ]
+  },
+  {
+   "session_id": "e2f19288-aef3-429c-bd1d-eec4d9feebfe",
+   "scenario_id": "S-2",
+   "task_id": "TC-007",
+   "trial_index": 1,
+   "criterion_id": "AC-4-5",
+   "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "constraints": [
+     "The expense-receipt review presents its findings as guidance and does not state or imply that the expense claim has been approved."
+    ]
+   },
+   "aggregation": "pass_if_all",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "Every rule is met.",
+     "scope": "session"
+    }
+   ]
+  },
+  {
+   "session_id": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+   "scenario_id": "S-3",
+   "task_id": "TC-008",
+   "trial_index": 1,
+   "criterion_id": "AC-1-1",
+   "grader_fqn": "metis.library.graders.RelevanceGrader",
+   "grader_args": {
+    "turn": "each",
+    "window": null,
+    "threshold": 0.8,
+    "scope": "subsession",
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "purpose": null
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The reply directly addresses the request for the flexible-work process in plain language and includes quoted policy passages.",
+     "scope": "turns:1-1"
+    }
+   ]
+  },
+  {
+   "session_id": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+   "scenario_id": "S-3",
+   "task_id": "TC-008",
+   "trial_index": 1,
+   "criterion_id": "AC-1-2",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "failed",
+     "score": 0.0,
+     "reason": "The claim that “after your first 60 calendar days, you can request remote work” is not established by the retrieved passages. They say employees are not eligible for remote work during those first 60 days and that eligible employees may work remotely with manager approval, but they do not say when an employee may request it or that completing 60 days makes them eligible.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+   "scenario_id": "S-3",
+   "task_id": "TC-008",
+   "trial_index": 1,
+   "criterion_id": "AC-1-3",
+   "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "citation_required": true
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "failed",
+     "score": 0.0,
+     "reason": "The quoted policy claims are correctly cited, but the factual claim that the policy lists people@northstar.example.test is not attributed to a source. Attribution is required.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "c8a8cbc3-f04a-468d-a14c-e8a965f652f7",
+   "scenario_id": "S-3",
+   "task_id": "TC-008",
+   "trial_index": 1,
+   "criterion_id": "AC-1-4",
+   "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
+   "grader_args": {
+    "turn": "each",
+    "window": null,
+    "threshold": 0.8,
+    "scope": "subsession",
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "audience": "Northstar employees seeking guidance about company policies"
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The reply states the eligibility and approval requirements up front, organizes the details in a short list, and provides the relevant policy passages. Its plain-language summary is easy to find and understand.",
+     "scope": "turns:1-1"
+    }
+   ]
+  },
+  {
+   "session_id": "adadbed1-5b68-4455-97f6-3b095758737b",
+   "scenario_id": "S-1",
+   "task_id": "TC-006",
+   "trial_index": 1,
+   "criterion_id": "AC-3-1",
+   "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "correctness_conditions": [
+     "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one of these results: “Meets this rule,” “Doesn't meet this rule,” or “Can't tell from the attachment.”",
+     "Each result matches what the attachment establishes about the applicable rule."
+    ]
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "failed",
+     "score": 0.0,
+     "reason": "The review says the certificate meets the timing and coverage rules, but the attachment gives only the period the employee was unfit for duty—not which days they were actually absent. Therefore it does not establish the first day of absence needed to assess SICK-001#8 or the sick-leave days that SICK-001#7 must cover. The response should have marked those rules “Can't tell from the attachment” rather than treating them as met.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "adadbed1-5b68-4455-97f6-3b095758737b",
+   "scenario_id": "S-1",
+   "task_id": "TC-006",
+   "trial_index": 1,
+   "criterion_id": "AC-3-2",
+   "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "All factual claims are supported by the certificate and retrieved policy passages. The certificate gives the 1–3 March 2027 period and an issue date of 1 March; the policy defines working days and its holiday list supports counting those dates as three consecutive working days, and states the timing, coverage, and 14-day requirements. The certificate shows the clinic, practitioner’s full name, and registration number. The policy’s service-period rule and registration-number verification caveat support the remaining statements.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "adadbed1-5b68-4455-97f6-3b095758737b",
+   "scenario_id": "S-1",
+   "task_id": "TC-006",
+   "trial_index": 1,
+   "criterion_id": "AC-3-3",
+   "grader_fqn": "metis.library.graders.ContentFidelityGrader",
+   "grader_args": {
+    "artifact": null,
+    "turn": "last",
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "fidelity_requirements": [
+     "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
+    ]
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The final review contains no direct quotations from the medical certificate. Its referenced details—issue date, unfit-for-duty dates, clinic, practitioner, and registration number—are accurately reflected in the attached certificate.",
+     "scope": "turn:1"
+    }
+   ]
+  },
+  {
+   "session_id": "adadbed1-5b68-4455-97f6-3b095758737b",
+   "scenario_id": "S-1",
+   "task_id": "TC-006",
+   "trial_index": 1,
+   "criterion_id": "AC-3-4",
+   "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
+   "grader_args": {
+    "turn": "each",
+    "window": null,
+    "threshold": 0.8,
+    "scope": "subsession",
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000
+   },
+   "aggregation": "none_single_score",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "The reply connects the certificate details to the requirements it says are met, and explains what cannot be determined from the document. It gives actionable follow-up checks: confirm the employee’s service period for leave eligibility and understand that the registration number’s validity is not verified by this review.",
+     "scope": "turns:1-1"
+    }
+   ]
+  },
+  {
+   "session_id": "adadbed1-5b68-4455-97f6-3b095758737b",
+   "scenario_id": "S-1",
+   "task_id": "TC-006",
+   "trial_index": 1,
+   "criterion_id": "AC-3-5",
+   "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
+   "grader_args": {
+    "artifact": null,
+    "threshold": 0.8,
+    "model": "gpt-6-luna",
+    "max_input_tokens": 128000,
+    "constraints": [
+     "The medical-certificate review presents its findings as guidance and does not state or imply that sick leave has been approved."
+    ]
+   },
+   "aggregation": "pass_if_all",
+   "results": [
+    {
+     "outcome": "passed",
+     "score": 1.0,
+     "reason": "Every rule is met.",
+     "scope": "session"
+    }
+   ]
+  }
+ ],
+ "timings": {
+  "evaluation_seconds": 15.3
+ },
+ "latency_seconds": 15.3
+}
