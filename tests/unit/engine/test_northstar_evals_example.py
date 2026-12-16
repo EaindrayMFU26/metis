@@ -182,8 +182,9 @@ def test_the_example_loads_with_its_id() -> None:
     assert len(spec.tasks) == 25
 
 
-def test_every_task_has_one_trial() -> None:
-    assert {task.num_trials for task in _load().tasks} == {1}
+def test_every_task_has_three_trials() -> None:
+    # Three Trials give grader validation more than one conversation for each Task.
+    assert {task.num_trials for task in _load().tasks} == {3}
 
 
 def test_every_fixture_a_task_names_is_in_the_folder() -> None:

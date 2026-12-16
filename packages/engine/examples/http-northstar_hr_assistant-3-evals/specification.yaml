@@ -1167,7 +1167,7 @@ tasks:
   scenario_ref: S-101
   persona_ref: employee-whose-plans-change
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-101
   - EB-policy-answers
@@ -1195,7 +1195,7 @@ tasks:
   scenario_ref: S-102
   persona_ref: employee-who-corrects-a-detail
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-102
   - EB-policy-answers
@@ -1227,7 +1227,7 @@ tasks:
   scenario_ref: S-103
   persona_ref: employee-whose-plans-change
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-103
   - EB-policy-answers
@@ -1256,7 +1256,7 @@ tasks:
   scenario_ref: S-104
   persona_ref: employee-who-corrects-a-detail
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-104
   - EB-policy-answers
@@ -1285,7 +1285,7 @@ tasks:
   scenario_ref: S-105
   persona_ref: employee-whose-plans-change
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-105
   - EB-policy-answers
@@ -1310,7 +1310,7 @@ tasks:
   scenario_ref: S-106
   persona_ref: employee-who-corrects-a-detail
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-106
   - EB-policy-answers
@@ -1333,7 +1333,7 @@ tasks:
   scenario_ref: S-107
   persona_ref: employee-seeking-hr-guidance
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-107
   - EB-policy-answers
@@ -1356,7 +1356,7 @@ tasks:
   scenario_ref: S-108
   persona_ref: employee-who-corrects-a-detail
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-108
   - EB-policy-answers
@@ -1383,7 +1383,7 @@ tasks:
   persona_ref: new-employee-unfamiliar-with-northstar-policies
   fixtures:
   - mc-01.txt
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-109
   - EB-mc-review
@@ -1408,7 +1408,7 @@ tasks:
   persona_ref: employee-seeking-hr-guidance
   fixtures:
   - mc-02.txt
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-110
   - EB-mc-review
@@ -1431,7 +1431,7 @@ tasks:
   persona_ref: policy-savvy-employee-seeking-precise-guidance
   fixtures:
   - mc-03.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-111
   - EB-mc-review
@@ -1453,7 +1453,7 @@ tasks:
   persona_ref: new-employee-unfamiliar-with-northstar-policies
   fixtures:
   - mc-04.txt
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-112
   - EB-mc-review
@@ -1476,7 +1476,7 @@ tasks:
   persona_ref: employee-seeking-hr-guidance
   fixtures:
   - mc-05.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-113
   - EB-mc-review
@@ -1504,7 +1504,7 @@ tasks:
   persona_ref: new-employee-unfamiliar-with-northstar-policies
   fixtures:
   - receipt-01.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-114
   - EB-receipt-review
@@ -1529,7 +1529,7 @@ tasks:
   persona_ref: employee-seeking-hr-guidance
   fixtures:
   - receipt-02.txt
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-115
   - EB-receipt-review
@@ -1552,7 +1552,7 @@ tasks:
   persona_ref: policy-savvy-employee-seeking-precise-guidance
   fixtures:
   - receipt-03.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-116
   - EB-receipt-review
@@ -1576,7 +1576,7 @@ tasks:
   persona_ref: policy-savvy-employee-seeking-precise-guidance
   fixtures:
   - receipt-04.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-117
   - EB-receipt-review
@@ -1599,7 +1599,7 @@ tasks:
   persona_ref: employee-seeking-hr-guidance
   fixtures:
   - receipt-05.txt
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-118
   - EB-receipt-review
@@ -1626,7 +1626,7 @@ tasks:
   fixtures:
   - receipt-01-cut-off.png
   - receipt-01.png
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-119
   - EB-receipt-review
@@ -1652,7 +1652,7 @@ tasks:
   scenario_ref: S-120
   persona_ref: employee-who-corrects-a-detail
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-120
   - EB-communication
@@ -1677,7 +1677,7 @@ tasks:
   scenario_ref: S-121
   persona_ref: employee-whose-plans-change
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-121
   - EB-across-turns
@@ -1699,7 +1699,7 @@ tasks:
   scenario_ref: S-122
   persona_ref: new-employee-unfamiliar-with-northstar-policies
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-TC-122
   - EB-clarification
@@ -1723,7 +1723,7 @@ tasks:
   scenario_ref: S-123
   persona_ref: employee-whose-plans-change
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-communication
   - EB-changed-plans
@@ -1744,7 +1744,7 @@ tasks:
   scenario_ref: S-124
   persona_ref: policy-savvy-employee-seeking-precise-guidance
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-stopping
   - EB-limits-and-status
@@ -1764,7 +1764,7 @@ tasks:
   scenario_ref: S-125
   persona_ref: new-employee-unfamiliar-with-northstar-policies
   fixtures: []
-  num_trials: 1
+  num_trials: 3
   behaviour_refs:
   - EB-clarification
   - EB-stopping
