@@ -94,6 +94,18 @@ def test_the_decision_version_has_one_task_graded_by_the_decision_grader() -> No
     }
 
 
+def test_the_decision_citation_example_names_the_flexible_work_policy() -> None:
+    # TC-008 asks about flexible work, and the app cites that policy as FLEX-001#<n>. An
+    # example from another policy could lead the judge to expect the wrong citation.
+    criteria = {
+        criterion.id: criterion
+        for feature in _load(DECISION).features
+        for behaviour in feature.behaviours
+        for criterion in behaviour.criteria
+    }
+    assert "FLEX-001#" in criteria["AC-1-2"].description
+
+
 def test_the_decision_binding_matches_the_main_one() -> None:
     binding = "toyapp-api.yaml"
     assert (DECISION / binding).read_bytes() == (MAIN / binding).read_bytes()

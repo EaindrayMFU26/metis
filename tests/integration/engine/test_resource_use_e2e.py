@@ -51,7 +51,8 @@ pytestmark = pytest.mark.skipif(
     reason="Set METIS_RUN_RESOURCE_USE_E2E=1 to run live resource-use E2E tests.",
 )
 
-# The lite example has 4 Trials, so a live run fits in the simulation timeout below.
+# The lite example has 4 Trials. Running them 4 at a time keeps a live run well inside the
+# simulation timeout below, because one after another they can take most of it.
 _EXAMPLE_DIR = (
     REPO_ROOT / "packages" / "engine" / "examples" / "http-northstar_hr_assistant-lite"
 )
@@ -119,6 +120,8 @@ def experiment_sessions(
             "simulate",
             "--input-dir",
             str(input_dir),
+            "-c",
+            "4",
             "--no-tui",
             "-v",
         ],

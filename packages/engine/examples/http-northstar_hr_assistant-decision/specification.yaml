@@ -74,7 +74,7 @@ features:
     - id: AC-1-2
       name: Cites the policy passages it uses
       description: Given an answer that states Northstar policy, when the target answers,
-        then each policy statement is followed by a passage citation, such as EXPENSE-001#1.
+        then each policy statement is followed by a passage citation, such as FLEX-001#1.
       grader_fqn: metis.library.graders.CriterionDecisionGrader
       grader_args:
         provider: typesafe

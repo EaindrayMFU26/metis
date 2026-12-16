@@ -26,8 +26,8 @@ Specification fields that record the models.
 
 ## Running
 
-These commands use the `simple` example, which is small enough for a quick first run (see its
-[README](examples/README.md)).
+These commands use the `http-northstar_hr_assistant-lite` example, which is small enough for a
+quick first run (see its [README](examples/README.md)).
 
 ```bash
 # Run end-to-end (Simulation TUI, then evaluation progress bar)
