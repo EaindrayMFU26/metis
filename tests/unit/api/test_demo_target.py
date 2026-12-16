@@ -19,7 +19,7 @@ from metis.core import execution_layout
 ADMIN = {"Authorization": "Bearer workshop-admin-token"}
 TARGETS = "/api/v1/targets"
 APP = "Northstar HR Assistant"
-NAME = f"(demo) {APP}"
+NAME = f"[DEMO] {APP}"
 EXAMPLE = (
     Path(__file__).resolve().parents[3]
     / "packages/engine/examples/http-northstar_hr_assistant-lite"

@@ -9,7 +9,7 @@ Run it again after a new run of the example, or after the example changes:
 The Experiment needs its report, so run `metis insights report` on it first. The script keeps
 only the files that the web app reads. It keeps the saved traces of each session, and the
 session ids and Langfuse session URLs of the run, so each trial links to its session in Langfuse.
-The demo has the name of the example's Target with "(demo) " before it, in the Interview, in
+The demo has the name of the example's Target with "[DEMO] " before it, in the Interview, in
 the Specification of the Experiment, and in its report. The Experiment folder has the name of
 the source folder with "demo-" before it, so the experiments table shows that it came with the
 demo.
@@ -53,7 +53,7 @@ def _load(path: Path) -> dict[str, Any]:
 
 def _specification(example: Path) -> dict[str, Any]:
     document = _load(example / "specification.yaml")
-    document["target"]["name"] = f"(demo) {document['target']['name']}"
+    document["target"]["name"] = f"[DEMO] {document['target']['name']}"
     return document
 
 

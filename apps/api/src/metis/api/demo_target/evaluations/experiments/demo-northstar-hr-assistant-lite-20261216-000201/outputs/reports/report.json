@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "target": "(demo) Northstar HR Assistant",
+ "target": "[DEMO] Northstar HR Assistant",
  "run": "report",
  "date": "2026-12-16",
  "sessions": 4,

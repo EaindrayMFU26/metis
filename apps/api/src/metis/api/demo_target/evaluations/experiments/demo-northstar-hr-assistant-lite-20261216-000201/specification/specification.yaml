@@ -6,7 +6,7 @@ defaults:
   judge_model: gpt-6-luna
   user_agent_model: gpt-6-luna
 target:
-  name: (demo) Northstar HR Assistant
+  name: '[DEMO] Northstar HR Assistant'
   users: Employees
   description: Answers employee questions about Northstar company policies and provides
     policy-based guidance on medical certificates and expense receipts.
