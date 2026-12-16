@@ -118,7 +118,7 @@ TOOLS: list[Any] = [
                 "additionalProperties": {"type": "string"},
                 "description": "part name to text, or @filename for a file you hold",
             },
-            "headers": {"type": "object"},
+            "headers": {"type": "object", "additionalProperties": {"type": "string"}},
             "file_id_from": {
                 "type": "string",
                 "description": "JSON path of the target's file ID in a one-file upload's reply",
