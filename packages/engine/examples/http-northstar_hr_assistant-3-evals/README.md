@@ -31,14 +31,18 @@ reaches, grouped by Behaviour. A unit test checks the comments against the real 
 
 ## What to expect from a good run
 
-Most results should pass, with two exceptions:
+Most results should pass, with three exceptions:
 
 - *The error graders skip.* `ErrorDetectionGrader`, `ErrorRecoveryGrader` and
   `RobustnessToToolFailuresGrader` skip a conversation that has no failure, so on good runs
   they mostly record "skipped". That is expected, because grader validation adds the
   failures later.
-- *The resource-use limits are generous.* They are set at roughly ten times a six-turn
-  conversation of the `-lite` example, so only a runaway conversation fails them.
+- *The correction and change-of-plan graders may skip.* `UserCorrectionSupportGrader` and
+  `AdaptationToChangedConditionsGrader` skip a conversation when the judge finds no correction
+  or change of plan in it. The Scenarios set these moments up, but the simulated user doesn't
+  always follow them exactly.
+- *The resource-use limits are generous.* They are set well above what the `-lite` example's
+  conversations used, so a good conversation passes and only a runaway one fails.
 
 ## Running
 

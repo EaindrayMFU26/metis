@@ -243,7 +243,13 @@ def test_mc_tasks_state_the_days_of_absence() -> None:
             scenario = spec.scenario(task.scenario_ref)
             persona = spec.persona(task.persona_ref)
             assert scenario is not None and persona is not None
-            assert "1 March 2027" in scenario.description + persona.description, task.id
+            # mc-04 covers a longer absence than the other certificates.
+            last_day = (
+                "16 March 2027" if "mc-04.txt" in task.fixtures else "3 March 2027"
+            )
+            text = scenario.description + persona.description
+            assert "1 March 2027" in text, task.id
+            assert last_day in text, task.id
 
 
 def test_every_persona_and_scenario_is_used() -> None:
@@ -279,3 +285,21 @@ def test_the_folder_readme_names_every_fixture() -> None:
 def test_the_examples_readme_lists_the_folder() -> None:
     readme = (EXAMPLES / "README.md").read_text(encoding="utf-8")
     assert readme.count("http-northstar_hr_assistant-3-evals/") >= 2
+
+
+@pytest.mark.parametrize(
+    ("behaviour", "persona"),
+    [
+        ("EB-user-corrections", "employee-who-corrects-a-detail"),
+        ("EB-changed-plans", "employee-whose-plans-change"),
+    ],
+)
+def test_situation_graders_go_on_tasks_whose_persona_creates_the_situation(
+    behaviour: str, persona: str
+) -> None:
+    # The correction grader only counts a user who says the assistant's answer was wrong,
+    # and the adaptation grader excludes repair after a failure, such as a cut-off upload.
+    # Only these two personas set up those situations on purpose.
+    for task in _load().tasks:
+        if behaviour in task.behaviour_refs:
+            assert task.persona_ref == persona, task.id
