@@ -132,6 +132,18 @@ def test_the_tools_are_the_seven_the_agent_may_call() -> None:
     assert all(tool["function"]["parameters"]["type"] == "object" for tool in TOOLS)
 
 
+def test_http_request_tells_the_agent_that_header_values_are_text() -> None:
+    (parameters,) = [
+        tool["function"]["parameters"]
+        for tool in TOOLS
+        if tool["function"]["name"] == "http_request"
+    ]
+
+    assert parameters["properties"]["headers"]["additionalProperties"] == {
+        "type": "string"
+    }
+
+
 @pytest.mark.asyncio
 async def test_http_request_sends_the_users_words_and_returns_the_log_entries(
     tmp_path: Path,
@@ -157,6 +169,24 @@ async def test_a_refused_call_goes_back_as_an_error_and_sends_nothing(
 
     assert result["error"].startswith("refused, nothing was sent: ")
     assert "forbidden" in result["error"]
+    assert target.sent("/chat") == []
+
+
+@pytest.mark.asyncio
+async def test_a_header_value_that_is_not_text_goes_back_as_an_error(
+    tmp_path: Path,
+) -> None:
+    runner, target, state = await _ready(tmp_path)
+
+    result = await _call(
+        runner,
+        state,
+        "http_request",
+        {"method": "GET", "path": "/chat", "headers": {"X-Request-Tag": {"id": 7}}},
+    )
+
+    assert result["error"].startswith("refused, nothing was sent: ")
+    assert "X-Request-Tag" in result["error"]
     assert target.sent("/chat") == []
 
 
