@@ -181,6 +181,22 @@ async def test_a_header_value_that_is_not_text_is_refused(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [("X-Request-Tag", "café"), ("X-Request-Tag", "a — b"), ("X-Café", "a")],
+)
+async def test_a_header_that_is_not_ascii_is_refused(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    runner, target = await _ready(tmp_path)
+
+    with pytest.raises(ToolRefused, match=f"{name}.*ASCII"):
+        await runner.http_request("GET", "/things", headers={name: value})
+
+    assert len(target.seen) == 1
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("headers", [["X-Request-Tag"], "X-Request-Tag: a", 7])
 async def test_headers_that_are_not_an_object_are_refused(
     tmp_path: Path, headers: object
