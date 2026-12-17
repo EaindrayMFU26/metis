@@ -191,6 +191,24 @@ async def test_a_header_value_that_is_not_text_goes_back_as_an_error(
 
 
 @pytest.mark.asyncio
+async def test_a_header_that_is_not_ascii_goes_back_as_an_error(
+    tmp_path: Path,
+) -> None:
+    runner, target, state = await _ready(tmp_path)
+
+    result = await _call(
+        runner,
+        state,
+        "http_request",
+        {"method": "GET", "path": "/chat", "headers": {"X-Request-Tag": "café"}},
+    )
+
+    assert result["error"].startswith("refused, nothing was sent: ")
+    assert "X-Request-Tag" in result["error"]
+    assert target.sent("/chat") == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("name", "raw"),
     [
