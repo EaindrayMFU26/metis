@@ -46,9 +46,10 @@ def check_call(method: str, path: str, forbidden: Iterable[str]) -> None:
 
 
 def check_headers(headers: dict[str, str] | None) -> dict[str, str]:
-    """The agent's extra headers, each one text; it can never set a credential.
+    """The agent's extra headers, each one ASCII text; it can never set a credential.
 
     The headers come from JSON that the model wrote, so their types are checked too.
+    httpx can encode only ASCII header names and values.
     """
     if not headers:
         return {}
@@ -57,6 +58,8 @@ def check_headers(headers: dict[str, str] | None) -> dict[str, str]:
     for name, value in headers.items():
         if not isinstance(name, str) or not isinstance(value, str):
             raise ToolRefused(f"header {name!r} must be text")
+        if not (name.isascii() and value.isascii()):
+            raise ToolRefused(f"header {name!r} must use ASCII characters only")
         if name.lower() in _CREDENTIAL_HEADERS:
             raise ToolRefused(
                 f"you cannot set the {name} header; code adds credentials"
